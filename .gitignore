@@ -1,0 +1,44 @@
+# Android Studio y Gradle
+**/.idea/
+**/.gradle/
+**/.kotlin/
+**/local.properties
+**/build/
+*.iml
+
+# Maven
+**/target/
+
+# Bases de datos locales
+**/datos/
+*.mv.db
+*.trace.db
+
+# Seguridad y credenciales
+.env
+**/.env
+**/keystore.properties
+**/CLAVES_SOLO_ENTREGA_PRIVADA.txt
+*.jks
+*.keystore
+/firma-demo/
+
+# Archivos compilados
+*.apk
+*.aab
+/entrega/
+
+# Registros
+logs/
+*.log
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Modulos antiguos pendientes de eliminar
+/logic/
+/verificacion-logica/
+
+# Evidencias de la evaluacion anterior
+/evidencias/
