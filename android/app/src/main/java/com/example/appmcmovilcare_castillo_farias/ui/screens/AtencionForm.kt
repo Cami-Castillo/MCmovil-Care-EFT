@@ -5,7 +5,6 @@ import com.example.appmcmovilcare_castillo_farias.validation.Validacion
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize

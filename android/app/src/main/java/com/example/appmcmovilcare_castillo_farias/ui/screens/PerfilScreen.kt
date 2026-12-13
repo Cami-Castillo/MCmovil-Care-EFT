@@ -3,7 +3,6 @@ package com.example.appmcmovilcare_castillo_farias.ui.screens
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -69,6 +68,12 @@ internal fun PerfilScreen(s: CareState, guardar: (Perfil) -> Unit, volver: () ->
             Text("Guardar datos")
         }
         s.mensaje?.let { Text(it) }
+        s.error?.let {
+            Text(
+                it,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
         Card {
             Column(Modifier.padding(16.dp)) {
                 Text("Resumen guardado")

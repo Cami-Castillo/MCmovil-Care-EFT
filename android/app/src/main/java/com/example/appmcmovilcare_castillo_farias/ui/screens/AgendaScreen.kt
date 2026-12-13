@@ -1,11 +1,14 @@
 package com.example.appmcmovilcare_castillo_farias.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+
 import com.example.appmcmovilcare_castillo_farias.validation.Validacion
 
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -38,14 +41,21 @@ import java.time.LocalDate
 import com.example.appmcmovilcare_castillo_farias.ui.components.*
 
 @Composable
-fun AgendaScreen(s: CareState, cargar: (Int) -> Unit) {
+fun AgendaScreen(
+    s: CareState,
+    listaFeriados: List<Feriado>,
+    errorExterno: String?,
+    cargar: (Int) -> Unit
+) {
     var mesTexto by rememberSaveable { mutableStateOf(java.time.YearMonth.now().toString()) }
     var fecha by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val mes = java.time.YearMonth.parse(mesTexto)
     val year = mes.year
     val locale = java.util.Locale.forLanguageTag("es-CL")
     val formato = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", locale)
-    val feriados = s.feriados.filter { it.date.startsWith("$year-") }
+    val feriados = listaFeriados.filter {
+        it.date.startsWith("$year-")
+    }
     val nacionales = feriados.filter { it.global }.map { it.date }.toSet()
     val mantenciones = s.atenciones.mapNotNull { a ->
         runCatching { LocalDate.parse(a.mantenimiento) }.getOrNull()?.let { it to a }
@@ -60,9 +70,9 @@ fun AgendaScreen(s: CareState, cargar: (Int) -> Unit) {
         ElevatedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { mesTexto = mes.minusMonths(1).toString(); fecha = mes.minusMonths(1).atDay(1).toString() }) { Icon(Icons.Default.KeyboardArrowLeft, "Mes anterior") }
+                    IconButton(onClick = { mesTexto = mes.minusMonths(1).toString(); fecha = mes.minusMonths(1).atDay(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Mes anterior") }
                     Text(mes.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", locale)).replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    IconButton(onClick = { mesTexto = mes.plusMonths(1).toString(); fecha = mes.plusMonths(1).atDay(1).toString() }) { Icon(Icons.Default.KeyboardArrowRight, "Mes siguiente") }
+                    IconButton(onClick = { mesTexto = mes.plusMonths(1).toString(); fecha = mes.plusMonths(1).atDay(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Mes siguiente") }
                 }
                 Row(Modifier.fillMaxWidth()) {
                     listOf("L", "M", "M", "J", "V", "S", "D").forEach { letra ->
@@ -114,15 +124,15 @@ fun AgendaScreen(s: CareState, cargar: (Int) -> Unit) {
                     feriados.filter { it.date == dia.toString() }.forEach { Text(it.localName + if (it.global) " · Feriado nacional" else " · Feriado regional", color = MaterialTheme.colorScheme.error) }
                     val siguiente = Validacion.diaHabil(dia, feriados)
                     if (siguiente != dia) Text("Día hábil de referencia: ${siguiente.format(formato)}", color = MaterialTheme.colorScheme.primary)
-                    else if (feriados.isNotEmpty() && s.errorExterno == null) Text("Sin conflicto nacional conocido en esta fecha.")
-                    if (feriados.isEmpty() || siguiente.year != year || s.errorExterno != null) Text("Verificación parcial: confirma los feriados antes de programar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else if (feriados.isNotEmpty() && errorExterno == null) Text("Sin conflicto nacional conocido en esta fecha.")
+                    if (feriados.isEmpty() || siguiente.year != year || errorExterno != null) Text("Verificación parcial: confirma los feriados antes de programar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val delDia = mantenciones.filter { it.first == dia }
                     if (delDia.isEmpty()) Text("No hay mantenciones registradas para este día.")
                     delDia.forEach { (_, a) -> Text("Atención #${a.id} · ${s.equipos.find { it.id == a.equipoId }?.nombre ?: a.equipoId}") }
                 }
                 Text("Fuente de feriados: Nager.Date · Chile", style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = { cargar(year) }, modifier = Modifier.fillMaxWidth()) { Text("Actualizar feriados") }
-                s.errorExterno?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                errorExterno?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Text("Referencia orientativa: no cambia automáticamente las fechas ni considera horarios del servicio.", style = MaterialTheme.typography.bodySmall)
             }
         }

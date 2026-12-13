@@ -3,7 +3,6 @@ package com.example.appmcmovilcare_castillo_farias.repository
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 interface Cache {
     suspend fun leer(clave: String): String?

@@ -3,7 +3,6 @@ package com.example.appmcmovilcare_castillo_farias.data.remote
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import okhttp3.MultipartBody
 import retrofit2.http.*

@@ -1,10 +1,11 @@
 
 package com.example.appmcmovilcare_castillo_farias.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.List
+
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
@@ -265,7 +266,7 @@ internal fun EquiposScreen(
                                 ) {
 
                                     Icon(
-                                        imageVector = Icons.Default.List,
+                                        imageVector = Icons.AutoMirrored.Filled.List,
                                         contentDescription = null,
                                         tint = colores.primary,
                                         modifier = Modifier.size(20.dp)

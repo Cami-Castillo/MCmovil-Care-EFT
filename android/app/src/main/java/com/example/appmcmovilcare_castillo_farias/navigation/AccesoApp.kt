@@ -1,9 +1,8 @@
-package com.example.appmcmovilcare_castillo_farias.ui
+package com.example.appmcmovilcare_castillo_farias.navigation
 
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import android.app.Application
 import androidx.compose.foundation.layout.*
@@ -53,8 +52,7 @@ fun AccesoApp(login: LoginViewModel = viewModel()) {
                             }
                         },
                 )
-            CareApp(vm, onSalir = { login.salir(sesion.token) })
+            CareApp(vm, owner = owner, onSalir = { login.salir(sesion.token) })
         }
     }
 }
-

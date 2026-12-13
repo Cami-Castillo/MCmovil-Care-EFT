@@ -1,9 +1,10 @@
 package com.example.appmcmovilcare_castillo_farias
 
+import com.example.appmcmovilcare_castillo_farias.navigation.AccesoApp
+
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.ui.test.*
 import com.example.appmcmovilcare_castillo_farias.ui.*
@@ -141,7 +142,7 @@ class InterfazTest {
     @Test
     fun agendaIdentificaApiExterna(): Unit =
         compose.run {
-            setContent { AppMCmovilCare_Castillo_FariasTheme { AgendaScreen(CareState(), {}) } }
+            setContent { AppMCmovilCare_Castillo_FariasTheme { AgendaScreen(CareState(), emptyList(), null, {}) } }
             onNodeWithText("Agenda de mantenciones").assertIsDisplayed()
         }
 
@@ -150,7 +151,7 @@ class InterfazTest {
         val hoy = java.time.LocalDate.now().toString()
         setContent {
             AppMCmovilCare_Castillo_FariasTheme {
-                AgendaScreen(CareState(feriados = listOf(Feriado(hoy, "Feriado de prueba"))), {})
+                AgendaScreen(CareState(), listOf(Feriado(hoy, "Feriado de prueba")), null, {})
             }
         }
         onNodeWithText("Feriado de prueba · Feriado nacional").performScrollTo().assertIsDisplayed()

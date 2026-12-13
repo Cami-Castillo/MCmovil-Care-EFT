@@ -177,7 +177,7 @@ val clasesLogica = fileTree(
  layout.buildDirectory.dir("tmp/kotlin-classes/debug")
 ) {
  include(
-  "**/domain/**",
+  "**/validation/**",
   "**/repository/**",
   "**/viewmodel/**"
  )

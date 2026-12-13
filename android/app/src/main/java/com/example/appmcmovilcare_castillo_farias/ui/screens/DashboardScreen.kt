@@ -1,10 +1,13 @@
 
 package com.example.appmcmovilcare_castillo_farias.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+
+import androidx.compose.material.icons.automirrored.filled.List
+
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -162,7 +165,7 @@ fun Dashboard(
                     "Atención registrada"
                 else
                     "Atenciones registradas",
-                icon = Icons.Default.List,
+                icon = Icons.AutoMirrored.Filled.List,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -285,7 +288,7 @@ fun Dashboard(
                 "CLIENTE" -> "Consulta solicitudes y cotizaciones"
                 else -> "Gestiona las atenciones técnicas"
             },
-            icon = Icons.Default.List,
+            icon = Icons.AutoMirrored.Filled.List,
             onClick = onAtenciones
         )
 
@@ -413,7 +416,7 @@ private fun AccesoRapido(
             }
 
             Icon(
-                imageVector = Icons.Default.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = colores.primary
             )

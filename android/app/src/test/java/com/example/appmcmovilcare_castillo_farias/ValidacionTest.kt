@@ -5,7 +5,6 @@ import com.example.appmcmovilcare_castillo_farias.validation.Validacion
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

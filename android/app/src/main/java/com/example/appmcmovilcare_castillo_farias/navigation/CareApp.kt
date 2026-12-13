@@ -1,10 +1,14 @@
+package com.example.appmcmovilcare_castillo_farias.navigation
 
-package com.example.appmcmovilcare_castillo_farias.ui
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+
+import androidx.compose.material.icons.automirrored.filled.List
+
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
@@ -18,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.*
 
@@ -29,18 +34,68 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import com.example.appmcmovilcare_castillo_farias.R
-
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.appmcmovilcare_castillo_farias.viewmodel.AgendaViewModel
+import com.example.appmcmovilcare_castillo_farias.viewmodel.PreferenciasViewModel
+import com.example.appmcmovilcare_castillo_farias.viewmodel.UsuarioViewModel
+import com.example.appmcmovilcare_castillo_farias.viewmodel.EquiposViewModel
+import com.example.appmcmovilcare_castillo_farias.viewmodel.AtencionesViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CareApp(
     vm: CareViewModel,
+    owner: ViewModelStoreOwner,
     onSalir: () -> Unit
 ) {
 
     val tecnico = vm.sesion.rol == "TECNICO"
     val cliente = vm.sesion.rol == "CLIENTE"
 
-    val s by vm.state.collectAsStateWithLifecycle()
+    val estadoGeneral by vm.state.collectAsStateWithLifecycle()
+    val preferenciasVM: PreferenciasViewModel = viewModel(
+        viewModelStoreOwner = owner,
+        factory = viewModelFactory {
+            initializer {
+                PreferenciasViewModel(vm.repo)
+            }
+        }
+    )
+    val usuarioVM: UsuarioViewModel = viewModel(
+        viewModelStoreOwner = owner,
+        factory = viewModelFactory {
+            initializer {
+                UsuarioViewModel(vm.repo)
+            }
+        }
+    )
+    val equiposVM: EquiposViewModel = viewModel(
+        viewModelStoreOwner = owner,
+        factory = viewModelFactory {
+            initializer { EquiposViewModel(vm.repo, vm.operaciones) }
+        }
+    )
+    val atencionesVM: AtencionesViewModel = viewModel(
+        viewModelStoreOwner = owner,
+        factory = viewModelFactory {
+            initializer { AtencionesViewModel(vm.repo, vm.operaciones) }
+        }
+    )
+
+    val perfil by usuarioVM.perfil.collectAsStateWithLifecycle()
+    val erroresPerfil by usuarioVM.errores.collectAsStateWithLifecycle()
+    val guardandoPerfil by usuarioVM.guardando.collectAsStateWithLifecycle()
+    val mensajePerfil by usuarioVM.mensaje.collectAsStateWithLifecycle()
+    val errorPerfil by usuarioVM.error.collectAsStateWithLifecycle()
+
+    val mostrarDiagnosticos by
+    preferenciasVM.mostrarDiagnosticos.collectAsStateWithLifecycle()
+
+    val s = estadoGeneral.copy(
+        mostrarDiagnosticos = mostrarDiagnosticos,
+        perfil = perfil
+    )
 
     val nav = rememberNavController()
 
@@ -183,7 +238,7 @@ fun CareApp(
 
                         IconButton(
                             onClick = {
-                                vm.controller.cargar()
+                                vm.cargar()
                             },
                             enabled = disponible,
                             modifier = Modifier.size(48.dp)
@@ -326,7 +381,7 @@ fun CareApp(
                                     leadingIcon = {
                                         Icon(
                                             imageVector =
-                                                Icons.Default.ExitToApp,
+                                                Icons.AutoMirrored.Filled.ExitToApp,
                                             contentDescription = null,
                                             tint = colores.error
                                         )
@@ -373,7 +428,7 @@ fun CareApp(
                     Triple(
                         "atenciones",
                         "Atenciones",
-                        Icons.Default.List
+                        Icons.AutoMirrored.Filled.List
                     ),
 
                     Triple(
@@ -547,7 +602,7 @@ fun CareApp(
                         },
 
                         {
-                            vm.controller.cargar()
+                            vm.cargar()
                         },
 
                         rol = vm.sesion.rol
@@ -602,7 +657,7 @@ fun CareApp(
                         EquipoForm(
                             s,
                             e,
-                            vm.controller::equipo,
+                            equiposVM::guardarEquipo,
                             {
                                 nav.popBackStack()
                             }
@@ -640,7 +695,7 @@ fun CareApp(
                             borrarAtencion = it
                         },
 
-                        vm.controller::autorizar,
+                        atencionesVM::autorizar,
 
                         cliente,
 
@@ -682,7 +737,7 @@ fun CareApp(
 
                             {
 
-                                vm.controller.atencion(
+                                atencionesVM.guardarAtencion(
 
                                     it.copy(
 
@@ -729,8 +784,14 @@ fun CareApp(
                 composable("perfil") {
 
                     PerfilScreen(
-                        s,
-                        vm.controller::perfil
+                        s.copy(
+                            perfil = perfil,
+                            errores = erroresPerfil,
+                            guardando = guardandoPerfil,
+                            mensaje = mensajePerfil,
+                            error = errorPerfil
+                        ),
+                        usuarioVM::guardarPerfil
                     ) {
                         nav.popBackStack()
                     }
@@ -799,10 +860,10 @@ fun CareApp(
                                 Switch(
 
                                     checked =
-                                        s.mostrarDiagnosticos,
+                                        mostrarDiagnosticos,
 
                                     onCheckedChange =
-                                        vm.controller::preferencia,
+                                        preferenciasVM::cambiarPreferencia,
 
                                     enabled = disponible
                                 )
@@ -831,7 +892,7 @@ fun CareApp(
                         ) {
 
                             Icon(
-                                Icons.Default.ArrowBack,
+                                Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = null
                             )
 
@@ -846,9 +907,23 @@ fun CareApp(
 
                 composable("agenda") {
 
+                    val agendaVM: AgendaViewModel = viewModel(
+                        viewModelStoreOwner = owner,
+                        factory = viewModelFactory {
+                            initializer {
+                                AgendaViewModel(vm.repo)
+                            }
+                        }
+                    )
+
+                    val feriados by agendaVM.feriados.collectAsStateWithLifecycle()
+                    val error by agendaVM.error.collectAsStateWithLifecycle()
+
                     AgendaScreen(
-                        s,
-                        vm.controller::feriados
+                        s = s,
+                        listaFeriados = feriados,
+                        errorExterno = error,
+                        cargar = agendaVM::cargarFeriados
                     )
                 }
             }
@@ -904,12 +979,12 @@ fun CareApp(
 
                         borrarEquipo?.let {
 
-                            vm.controller.eliminarEquipo(it.id)
+                            equiposVM.eliminarEquipo(it.id)
                         }
 
                         borrarAtencion?.let {
 
-                            vm.controller.eliminarAtencion(it.id)
+                            atencionesVM.eliminarAtencion(it.id)
                         }
 
                         borrarEquipo = null

@@ -3,7 +3,6 @@ package com.example.appmcmovilcare_castillo_farias.data.model
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 data class Equipo(
     val id: String = "",
@@ -51,11 +50,9 @@ data class CareState(
     val guardando: Boolean = false,
     val equipos: List<Equipo> = emptyList(),
     val atenciones: List<Atencion> = emptyList(),
-    val feriados: List<Feriado> = emptyList(),
     val perfil: Perfil = Perfil(),
     val mostrarDiagnosticos: Boolean = true,
     val error: String? = null,
-    val errorExterno: String? = null,
     val mensaje: String? = null,
     val offline: Boolean = false,
     val revision: Int = 0,

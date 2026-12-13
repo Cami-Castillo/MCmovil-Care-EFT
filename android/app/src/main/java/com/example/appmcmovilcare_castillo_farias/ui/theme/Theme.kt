@@ -3,7 +3,6 @@ package com.example.appmcmovilcare_castillo_farias.ui.theme
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import android.os.Build
 import androidx.compose.ui.graphics.Color

@@ -1,10 +1,11 @@
 
 package com.example.appmcmovilcare_castillo_farias.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.List
+
 import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.data.remote.*
 import com.example.appmcmovilcare_castillo_farias.repository.*
-import com.example.appmcmovilcare_castillo_farias.domain.*
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -65,7 +66,7 @@ internal fun AtencionesScreen(
             Encabezado(
                 "Solicitudes y seguimiento",
                 "Consulta el progreso y las cotizaciones de servicio.",
-                Icons.Default.List
+                Icons.AutoMirrored.Filled.List
             )
 
             if (!tecnico) {
@@ -112,7 +113,7 @@ internal fun AtencionesScreen(
                     ) {
 
                         Icon(
-                            Icons.Default.List,
+                            Icons.AutoMirrored.Filled.List,
                             contentDescription = null,
                             modifier = Modifier.size(36.dp),
                             tint = colores.primary
@@ -415,7 +416,7 @@ internal fun AtencionesScreen(
                                     ) {
 
                                         Icon(
-                                            Icons.Default.List,
+                                            Icons.AutoMirrored.Filled.List,
                                             null,
                                             tint = colores.primary
                                         )
