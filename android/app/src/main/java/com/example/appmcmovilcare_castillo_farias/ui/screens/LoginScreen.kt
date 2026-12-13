@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.appmcmovilcare_castillo_farias.viewmodel.*
+import com.example.appmcmovilcare_castillo_farias.data.model.LoginEstado
 
 @Composable
 fun LoginScreen(estado: LoginEstado, onEntrar: (String, String) -> Unit) {

@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import com.example.appmcmovilcare_castillo_farias.BuildConfig
 import com.example.appmcmovilcare_castillo_farias.data.remote.SesionApi
-import com.example.appmcmovilcare_castillo_farias.domain.LoginEstado
+import com.example.appmcmovilcare_castillo_farias.data.model.LoginEstado
 import com.example.appmcmovilcare_castillo_farias.repository.UsuarioRepository
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
