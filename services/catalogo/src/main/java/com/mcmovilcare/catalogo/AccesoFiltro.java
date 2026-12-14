@@ -1,4 +1,3 @@
-
 package com.mcmovilcare.catalogo;
 
 import jakarta.servlet.*;
@@ -23,41 +22,79 @@ public class AccesoFiltro extends OncePerRequestFilter {
             FilterChain chain)
             throws ServletException, IOException {
 
-        var ruta = req.getRequestURI()
+        String ruta = req.getRequestURI()
                 .substring(req.getContextPath().length());
 
-        var metodo = req.getMethod();
+        String metodo = req.getMethod();
 
-        // Endpoints públicos: estado del servicio e inicio de sesión.
-        if (ruta.equals("/api/salud") ||
-                (ruta.equals("/api/sesion") && metodo.equals("POST"))) {
+        res.setHeader("Cache-Control", "no-store");
 
+        boolean publica =
+                ruta.equals("/api/salud") ||
+                (metodo.equals("POST") &&
+                    (ruta.equals("/api/sesion") ||
+                     ruta.equals("/api/usuarios/registro") ||
+                     ruta.equals("/api/usuarios/recuperar")));
+
+        if (publica) {
             chain.doFilter(req, res);
             return;
         }
 
-        // Validar el token de autenticación.
         var identidad = sesiones.validar(
                 req.getHeader("Authorization"));
 
-        res.setHeader("Cache-Control", "no-store");
-
-        // Rechazar solicitudes sin una sesión válida.
         if (identidad == null) {
             res.setStatus(401);
             return;
         }
 
-        // Solo el administrador puede realizar operaciones
-        // distintas de GET, excepto las relacionadas con la sesión.
-        if (!identidad.rol().equals("ADMIN")
-                && !metodo.equals("GET")
-                && !ruta.equals("/api/sesion")) {
+        req.setAttribute("usuario", identidad.usuario());
+        req.setAttribute("rol", identidad.rol());
 
-            res.setStatus(403);
+        boolean cuentaPropia =
+                ruta.equals("/api/sesion") ||
+                ruta.equals("/api/usuarios/perfil") ||
+                ruta.equals("/api/usuarios/codigo-recuperacion");
+
+        if (cuentaPropia) {
+            chain.doFilter(req, res);
             return;
         }
 
-        chain.doFilter(req, res);
+        boolean equipos =
+                ruta.equals("/api/equipos") ||
+                ruta.startsWith("/api/equipos/");
+
+        String rol = identidad.rol();
+
+        if (equipos) {
+
+            boolean permitido = switch (rol) {
+
+                case "ADMIN", "CLIENTE" ->
+                    metodo.equals("GET") ||
+                    metodo.equals("POST") ||
+                    metodo.equals("PUT") ||
+                    metodo.equals("DELETE");
+
+                case "RECEPCIONISTA" ->
+                    metodo.equals("GET") ||
+                    metodo.equals("POST") ||
+                    metodo.equals("PUT");
+
+                case "TECNICO" ->
+                    metodo.equals("GET");
+
+                default -> false;
+            };
+
+            if (permitido) {
+                chain.doFilter(req, res);
+                return;
+            }
+        }
+
+        res.setStatus(403);
     }
 }

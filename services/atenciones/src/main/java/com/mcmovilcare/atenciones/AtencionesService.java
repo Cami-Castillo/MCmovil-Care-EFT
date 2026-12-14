@@ -4,6 +4,7 @@ import static org.springframework.http.HttpStatus.*;
 
 import java.time.*;
 import java.util.*;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,92 +14,338 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 public class AtencionesService {
-  private final AtencionesRepo repo;
-  private final RestClient catalogo;
-  private final EvidenciasService archivos;
 
-  public AtencionesService(
-      AtencionesRepo r, @Value("${otro.url}") String url, EvidenciasService a) {
-    repo = r;
-    var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
-    factory.setConnectTimeout(3000);
-    factory.setReadTimeout(5000);
-    catalogo = RestClient.builder().baseUrl(url).requestFactory(factory).build();
-    archivos = a;
-  }
+    private final AtencionesRepo repo;
+    private final RestClient catalogo;
+    private final EvidenciasService archivos;
+    private final IdentidadActual identidad;
 
-  public List<AtencionEntidad> todos() {
-    return repo.findAll(
-        org.springframework.data.domain.Sort.by(
-            org.springframework.data.domain.Sort.Direction.DESC, "id"));
-  }
+    public record EquipoRemoto(
+            String id,
+            String propietario) {}
 
-  public AtencionEntidad uno(Long id) {
-    return repo.findById(id)
-        .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Atención no encontrada"));
-  }
+    public AtencionesService(
+            AtencionesRepo repo,
+            @Value("${otro.url}") String url,
+            EvidenciasService archivos,
+            IdentidadActual identidad) {
 
-  public boolean enUso(String id) {
-    return repo.existsByEquipoId(id);
-  }
+        this.repo = repo;
+        this.archivos = archivos;
+        this.identidad = identidad;
 
-  public AtencionEntidad guardar(Long id, AtencionEntrada d) {
-    try {
-      catalogo
-          .get()
-          .uri("/api/equipos/{id}", d.equipoId())
-          .header("Authorization", credencial())
-          .retrieve()
-          .toBodilessEntity();
-    } catch (HttpClientErrorException.NotFound e) {
-      throw new ResponseStatusException(NOT_FOUND, "Equipo inexistente");
-    } catch (RestClientException e) {
-      throw new ResponseStatusException(SERVICE_UNAVAILABLE, "Catálogo no disponible");
+        var factory =
+                new org.springframework.http.client
+                        .SimpleClientHttpRequestFactory();
+
+        factory.setConnectTimeout(3000);
+        factory.setReadTimeout(5000);
+
+        catalogo = RestClient.builder()
+                .baseUrl(url)
+                .requestFactory(factory)
+                .build();
     }
-    fecha(d.garantiaHasta());
-    fecha(d.mantenimiento());
-    if (d.evidencia() != null && !d.evidencia().isBlank()) archivos.leer(d.evidencia());
-    var a = id == null ? new AtencionEntidad() : uno(id);
-    a.setEquipoId(d.equipoId());
-    a.setTipoServicio(d.tipoServicio());
-    a.setDescripcion(d.descripcion());
-    a.setCorreoContacto(d.correoContacto());
-    a.setEstado(d.estado());
-    a.setImporte(d.importe());
-    if (id == null) a.setAutorizacion(d.autorizacion());
-    a.setInforme(d.informe());
-    a.setGarantiaHasta(d.garantiaHasta());
-    a.setMantenimiento(d.mantenimiento());
-    a.setEvidencia(d.evidencia());
-    a.getHistorial()
-        .add(Instant.now() + " · " + (id == null ? "Creada" : "Actualizada") + " · " + d.estado());
-    return repo.save(a);
-  }
 
-  private void fecha(String valor) {
-    if (valor != null && !valor.isBlank())
-      try {
-        LocalDate.parse(valor);
-      } catch (DateTimeException e) {
-        throw new ResponseStatusException(BAD_REQUEST, "Fecha inválida: usa AAAA-MM-DD");
-      }
-  }
+    public List<AtencionEntidad> todos() {
 
-  public AtencionEntidad autorizar(Long id, AutorizacionEntrada d) {
-    var a = uno(id);
-    a.setAutorizacion(d.autorizacion());
-    a.getHistorial().add(Instant.now() + " · Autorización " + d.autorizacion());
-    return repo.save(a);
-  }
+        if (identidad.esCliente()) {
 
-  public void eliminar(Long id) {
-    repo.delete(uno(id));
-  }
+            return repo.findByPropietarioOrderByIdDesc(
+                    identidad.usuario());
+        }
 
-  private String credencial() {
-    var contexto =
-        (org.springframework.web.context.request.ServletRequestAttributes)
-            org.springframework.web.context.request.RequestContextHolder.currentRequestAttributes();
-    return contexto.getRequest().getHeader("Authorization");
-  }
+        return repo.findAll(
+                org.springframework.data.domain.Sort.by(
+                    org.springframework.data.domain.Sort
+                            .Direction.DESC, "id"));
+    }
+
+    public AtencionEntidad uno(Long id) {
+
+        var atencion = repo.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                NOT_FOUND,
+                                "Atencion no encontrada"));
+
+        if (identidad.esCliente() &&
+                !Objects.equals(
+                        identidad.usuario(),
+                        atencion.getPropietario())) {
+
+            throw new ResponseStatusException(
+                    NOT_FOUND,
+                    "Atencion no encontrada");
+        }
+
+        return atencion;
+    }
+
+    public boolean enUso(String id) {
+
+        if (identidad.esCliente()) {
+            obtenerEquipo(id);
+        }
+
+        return repo.existsByEquipoId(id);
+    }
+
+    public AtencionEntidad guardar(
+            Long id, AtencionEntrada datos) {
+
+        boolean nueva = id == null;
+
+        if (nueva && identidad.esTecnico()) {
+            throw new ResponseStatusException(FORBIDDEN);
+        }
+
+        if (!nueva && identidad.esCliente()) {
+            throw new ResponseStatusException(FORBIDDEN);
+        }
+
+        var atencion = nueva
+                ? new AtencionEntidad()
+                : uno(id);
+
+        if (!nueva && !Objects.equals(
+                atencion.getEquipoId(),
+                datos.equipoId())) {
+
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "No se puede cambiar el equipo");
+        }
+
+        var equipo = obtenerEquipo(datos.equipoId());
+
+        if (nueva && (equipo.propietario() == null ||
+                      equipo.propietario().isBlank())) {
+
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "El equipo no tiene propietario");
+        }
+
+        if (identidad.esCliente() &&
+                !Objects.equals(
+                        identidad.usuario(),
+                        equipo.propietario())) {
+
+            throw new ResponseStatusException(NOT_FOUND);
+        }
+
+        fecha(datos.garantiaHasta());
+        fecha(datos.mantenimiento());
+
+        if (nueva) {
+
+            atencion.setPropietario(equipo.propietario());
+            atencion.setEquipoId(datos.equipoId());
+            atencion.setAutorizacion("Pendiente");
+        }
+
+        atencion.setTipoServicio(datos.tipoServicio());
+        atencion.setDescripcion(datos.descripcion());
+        atencion.setCorreoContacto(datos.correoContacto());
+
+        if (nueva) {
+
+            atencion.setEstado("Recibida");
+            atencion.setImporte(0.0);
+            atencion.setInforme("Pendiente");
+            atencion.setGarantiaHasta("");
+            atencion.setMantenimiento("");
+
+        } else {
+
+            validarEdicion(atencion, datos);
+
+            boolean cambioImporte = !Objects.equals(
+                    atencion.getImporte(),
+                    datos.importe());
+
+            if (cambioImporte) {
+                atencion.setAutorizacion("Pendiente");
+            }
+
+            atencion.setEstado(datos.estado());
+            atencion.setImporte(datos.importe());
+            atencion.setInforme(datos.informe());
+            atencion.setGarantiaHasta(datos.garantiaHasta());
+            atencion.setMantenimiento(datos.mantenimiento());
+        }
+
+        if (!identidad.esCliente()) {
+
+            if (datos.evidencia() != null &&
+                    !datos.evidencia().isBlank()) {
+
+                archivos.leer(datos.evidencia());
+            }
+
+            atencion.setEvidencia(datos.evidencia());
+        }
+
+        atencion.getHistorial().add(
+                Instant.now() + " | " +
+                identidad.usuario() + " | " +
+                (nueva ? "Creada" : "Actualizada") +
+                " | " + atencion.getEstado());
+
+        return repo.save(atencion);
+    }
+
+    private void validarEdicion(
+            AtencionEntidad actual,
+            AtencionEntrada datos) {
+
+        if (identidad.esRecepcionista()) {
+
+            boolean cambioTecnico =
+                    !Objects.equals(
+                            actual.getEstado(), datos.estado()) ||
+                    !Objects.equals(
+                            actual.getImporte(), datos.importe()) ||
+                    !Objects.equals(
+                            actual.getInforme(), datos.informe()) ||
+                    !Objects.equals(
+                            actual.getGarantiaHasta(), datos.garantiaHasta()) ||
+                    !Objects.equals(
+                            actual.getMantenimiento(), datos.mantenimiento()) ||
+                    !Objects.equals(
+                            actual.getEvidencia(), datos.evidencia());
+
+            if (cambioTecnico) {
+                throw new ResponseStatusException(
+                        FORBIDDEN,
+                        "Recepcion no puede modificar datos tecnicos");
+            }
+        }
+
+        if (Set.of("En reparación", "Finalizada")
+                .contains(datos.estado())) {
+
+            if (!"Aprobada".equals(
+                    actual.getAutorizacion()) ||
+                !Objects.equals(
+                    actual.getImporte(), datos.importe())) {
+
+                throw new ResponseStatusException(
+                        CONFLICT,
+                        "La cotizacion debe estar aprobada");
+            }
+        }
+    }
+
+    public AtencionEntidad autorizar(
+            Long id, AutorizacionEntrada datos) {
+
+        if (!identidad.esCliente()) {
+            throw new ResponseStatusException(FORBIDDEN);
+        }
+
+        var atencion = uno(id);
+
+        if (!"Cotizada".equals(atencion.getEstado()) ||
+                !"Pendiente".equals(
+                        atencion.getAutorizacion())) {
+
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "No existe una cotizacion pendiente");
+        }
+
+        if (!Set.of("Aprobada", "Rechazada")
+                .contains(datos.autorizacion())) {
+
+            throw new ResponseStatusException(BAD_REQUEST);
+        }
+
+        atencion.setAutorizacion(datos.autorizacion());
+
+        atencion.getHistorial().add(
+                Instant.now() + " | " +
+                identidad.usuario() +
+                " | Autorizacion " + datos.autorizacion());
+
+        return repo.save(atencion);
+    }
+
+    public void eliminar(Long id) {
+
+        if (!identidad.esAdmin()) {
+            throw new ResponseStatusException(FORBIDDEN);
+        }
+
+        repo.delete(uno(id));
+    }
+
+    public byte[] leerEvidencia(String nombre) {
+
+        if (identidad.esCliente() &&
+                !repo.existsByEvidenciaAndPropietario(
+                        nombre, identidad.usuario())) {
+
+            throw new ResponseStatusException(NOT_FOUND);
+        }
+
+        return archivos.leer(nombre);
+    }
+
+    private EquipoRemoto obtenerEquipo(String id) {
+
+        try {
+
+            var equipo = catalogo.get()
+                    .uri("/api/equipos/{id}", id)
+                    .header(
+                        "Authorization",
+                        identidad.credencial())
+                    .retrieve()
+                    .body(EquipoRemoto.class);
+
+            if (equipo == null) {
+                throw new ResponseStatusException(NOT_FOUND);
+            }
+
+            return equipo;
+
+        } catch (HttpClientErrorException.NotFound e) {
+
+            throw new ResponseStatusException(
+                    NOT_FOUND,
+                    "Equipo no encontrado");
+
+        } catch (HttpClientErrorException.Forbidden e) {
+
+            throw new ResponseStatusException(FORBIDDEN);
+
+        } catch (HttpClientErrorException.Unauthorized e) {
+
+            throw new ResponseStatusException(UNAUTHORIZED);
+
+        } catch (RestClientException e) {
+
+            throw new ResponseStatusException(
+                    SERVICE_UNAVAILABLE,
+                    "Catalogo no disponible");
+        }
+    }
+
+    private void fecha(String valor) {
+
+        if (valor != null && !valor.isBlank()) {
+
+            try {
+                LocalDate.parse(valor);
+
+            } catch (DateTimeException e) {
+
+                throw new ResponseStatusException(
+                        BAD_REQUEST,
+                        "Fecha invalida: usa AAAA-MM-DD");
+            }
+        }
+    }
 }

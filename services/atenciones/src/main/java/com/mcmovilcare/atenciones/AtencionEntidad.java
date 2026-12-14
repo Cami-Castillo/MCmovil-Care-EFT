@@ -11,6 +11,8 @@ public class AtencionEntidad {
   private Long id;
 
   private String equipoId;
+  @Column(length = 80)
+  private String propietario;
   private String tipoServicio;
 
   @Column(length = 2000)
@@ -130,5 +132,13 @@ public class AtencionEntidad {
 
   public void setEvidencia(String v) {
     evidencia = v;
+  }
+
+  public String getPropietario() {
+    return propietario;
+  }
+
+  public void setPropietario(String propietario) {
+    this.propietario = propietario;
   }
 }

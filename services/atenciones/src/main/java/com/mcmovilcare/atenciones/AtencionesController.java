@@ -85,6 +85,6 @@ public class AtencionesController {
   public ResponseEntity<byte[]> imagen(@PathVariable String nombre) {
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_OCTET_STREAM)
-        .body(archivos.leer(nombre));
+        .body(s.leerEvidencia(nombre));
   }
 }

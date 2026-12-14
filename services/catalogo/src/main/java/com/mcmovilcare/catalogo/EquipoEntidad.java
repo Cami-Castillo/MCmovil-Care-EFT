@@ -12,6 +12,8 @@ public class EquipoEntidad {
   private String numeroSerie;
   private String estado;
   private String diagnostico;
+  @Column(length = 80)
+  private String propietario;
 
   public String getId() {
     return id;
@@ -67,5 +69,13 @@ public class EquipoEntidad {
 
   public void setDiagnostico(String v) {
     diagnostico = v;
+  }
+
+  public String getPropietario() {
+    return propietario;
+  }
+
+  public void setPropietario(String propietario) {
+    this.propietario = propietario;
   }
 }
