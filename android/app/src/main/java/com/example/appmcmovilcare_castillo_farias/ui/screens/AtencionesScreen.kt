@@ -667,7 +667,14 @@ internal fun AtencionesScreen(
 
                                 Spacer(Modifier.width(6.dp))
 
-                                Text("Editar atención")
+                                Text(
+                                    if (tecnico)
+                                        AccionAtencion.desde(a).etiqueta
+                                    else if (a.estado == "Finalizada")
+                                        "Consultar historial"
+                                    else
+                                        "Editar atención"
+                                )
                             }
 
                             if (!tecnico && !recepcionista && a.estado == "Recibida") {

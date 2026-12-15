@@ -1,41 +1,18 @@
 package com.example.appmcmovilcare_castillo_farias.ui.screens
 
-import com.example.appmcmovilcare_castillo_farias.validation.Validacion
-
-import com.example.appmcmovilcare_castillo_farias.data.model.*
-import com.example.appmcmovilcare_castillo_farias.data.remote.*
-import com.example.appmcmovilcare_castillo_farias.repository.*
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.*
-import coil.compose.AsyncImage
-import com.example.appmcmovilcare_castillo_farias.BuildConfig
-import com.example.appmcmovilcare_castillo_farias.R
-import com.example.appmcmovilcare_castillo_farias.ui.components.AdjuntoImagen
-import com.example.appmcmovilcare_castillo_farias.viewmodel.CareViewModel
 
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-
+import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.ui.components.*
+import com.example.appmcmovilcare_castillo_farias.validation.Validacion
 
 @Composable
 fun AtencionForm(
@@ -48,42 +25,174 @@ fun AtencionForm(
     recepcionista: Boolean = false,
     foto: @Composable () -> Unit = {},
 ) {
-    var equipoId by rememberSaveable(a.id) { mutableStateOf(a.equipoId) }
-    var servicio by rememberSaveable(a.id) { mutableStateOf(a.tipoServicio) }
-    var descripcion by rememberSaveable(a.id) { mutableStateOf(a.descripcion) }
-    var correo by rememberSaveable(a.id) { mutableStateOf(a.correoContacto) }
-    var estado by rememberSaveable(a.id) { mutableStateOf(a.estado) }
-    var importe by rememberSaveable(a.id) { mutableStateOf(a.importe.toString()) }
-    var informe by rememberSaveable(a.id) { mutableStateOf(a.informe) }
-    var garantia by rememberSaveable(a.id) { mutableStateOf(a.garantiaHasta) }
-    var mantenimiento by rememberSaveable(a.id) { mutableStateOf(a.mantenimiento) }
+
     val nueva = a.id == 0L
-    val editarSolicitud = nueva || (!tecnico && !cliente)
-    val editarTecnico = !nueva && !cliente && !recepcionista
 
-    fun mostrarFecha(valor: String): String =
-        runCatching {
-            LocalDate.parse(valor).format(
-                DateTimeFormatter.ofPattern("dd-MM-yy")
-            )
-        }.getOrDefault(valor)
+    val accion = AccionAtencion.desde(a)
 
-    var pendiente by remember { mutableStateOf<Int?>(null) }
+    val editarSolicitud =
+        nueva || (!tecnico && !cliente &&
+            a.estado == "Recibida")
+
+    val editarTecnico =
+        !nueva && !cliente && !recepcionista
+
+    val soloConsulta =
+        !nueva && a.estado == "Finalizada"
+
+    val habilitado =
+        !s.guardando && !s.cargando && !s.offline
+
+    var equipoId by rememberSaveable(a.id) {
+        mutableStateOf(a.equipoId)
+    }
+
+    var servicio by rememberSaveable(a.id) {
+        mutableStateOf(a.tipoServicio)
+    }
+
+    var descripcion by rememberSaveable(a.id) {
+        mutableStateOf(a.descripcion)
+    }
+
+    var correo by rememberSaveable(a.id) {
+        mutableStateOf(a.correoContacto)
+    }
+
+    var importe by rememberSaveable(a.id) {
+        mutableStateOf(a.importe.toString())
+    }
+
+    var informe by rememberSaveable(a.id) {
+        mutableStateOf(
+            a.informe.takeUnless { it == "Pendiente" }.orEmpty()
+        )
+    }
+
+    var informeFinal by rememberSaveable(a.id) {
+        mutableStateOf("")
+    }
+
+    var garantia by rememberSaveable(a.id) {
+        mutableStateOf(a.garantiaHasta)
+    }
+
+    var mantenimiento by rememberSaveable(a.id) {
+        mutableStateOf(a.mantenimiento)
+    }
+
+    var errorLocal by rememberSaveable(a.id) {
+        mutableStateOf("")
+    }
+
+    var pendiente by remember {
+        mutableStateOf<Int?>(null)
+    }
+
     LaunchedEffect(s.revision, s.guardando) {
-        if (pendiente != null && s.revision > pendiente!! && !s.guardando) {
-            onVolver()
+
+        if (pendiente != null &&
+            s.revision > pendiente!! &&
+            !s.guardando
+        ) {
             pendiente = null
+            onVolver()
         }
     }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+
+    fun guardar(
+        destino: String,
+        monto: Double = a.importe,
+        detalle: String = a.informe
     ) {
-        Text(
-            if (a.id == 0L) "Nueva solicitud" else "Editar atención",
-            style = MaterialTheme.typography.headlineSmall,
+
+        errorLocal = ""
+
+        pendiente = s.revision
+
+        onGuardar(
+            a.copy(
+                equipoId = equipoId,
+                tipoServicio = servicio,
+                descripcion = descripcion,
+                correoContacto = correo,
+                estado = destino,
+                importe = monto,
+                informe = detalle,
+                garantiaHasta = garantia,
+                mantenimiento = mantenimiento,
+                evidencia = a.evidencia.orEmpty()
+            )
         )
-        if (a.id == 0L) {
+    }
+
+    fun cotizar() {
+
+        val monto = importe.replace(',', '.').toDoubleOrNull()
+
+        if (informe.trim().length < 10) {
+            errorLocal = "Describe el diagnóstico técnico."
+            return
+        }
+
+        if (monto == null || !monto.isFinite() ||
+            monto <= 0.0 || monto > 100000000.0
+        ) {
+            errorLocal = "Ingresa un importe válido mayor a cero."
+            return
+        }
+
+        if (accion == AccionAtencion.RECOTIZAR &&
+            monto == a.importe
+        ) {
+            errorLocal =
+                "Modifica el importe para solicitar una nueva autorización."
+            return
+        }
+
+        guardar(
+            "Cotizada",
+            monto,
+            informe.trim()
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+
+        Text(
+            text = when {
+                nueva -> "Nueva solicitud"
+                soloConsulta -> "Historial de atención"
+                editarTecnico -> accion.etiqueta
+                else -> "Información de atención"
+            },
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        if (!nueva) {
+
+            Text(
+                "Atención #${a.id}",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            EstadoVisual(a.estado)
+
+            CampoSoloLectura(
+                "Autorización",
+                a.autorizacion
+            )
+        }
+
+        if (nueva) {
+
             Selector(
                 "Equipo",
                 equipoId,
@@ -92,115 +201,301 @@ fun AtencionForm(
                 }.map { it.id to it.nombre },
                 { equipoId = it }
             )
+
         } else {
+
             CampoSoloLectura(
                 "Equipo asociado",
-                s.equipos.find { it.id == equipoId }?.nombre
-                    ?: equipoId
+                s.equipos.find {
+                    it.id == equipoId
+                }?.nombre ?: equipoId
             )
         }
+
         ErrorCampo(s.errores["equipoId"])
+
         if (editarSolicitud) {
-        Selector("Servicio", servicio, Validacion.servicios.map { it to it }, { servicio = it })
-        Campo(
-            "Descripción",
-            descripcion,
-            { descripcion = it },
-            s.errores["descripcion"],
-            "descripcion",
-        )
-        Campo("Correo de contacto", correo, { correo = it }, s.errores["correoContacto"], "correo")
-        } else {
-            CampoSoloLectura("Servicio", servicio)
-            CampoSoloLectura("Descripción", descripcion)
-            CampoSoloLectura("Correo de contacto", correo)
-        }
-        if (editarTecnico) {
-            Text("Actualización técnica", style = MaterialTheme.typography.titleMedium)
-            val estadosPermitidos = when (a.estado) {
-                "Recibida" -> listOf("Recibida", "Diagnóstico", "Cotizada")
-                "Diagnóstico" -> listOf("Diagnóstico", "Cotizada")
-                "Cotizada" -> if (a.autorizacion == "Aprobada")
-                    listOf("Cotizada", "En reparación")
-                else
-                    listOf("Cotizada")
-                "En reparación" -> listOf("En reparación", "Finalizada")
-                else -> listOf(a.estado)
-            }
 
             Selector(
-                "Estado",
-                estado,
-                estadosPermitidos.map { it to it },
-                { estado = it }
+                "Servicio",
+                servicio,
+                Validacion.servicios.map { it to it },
+                { servicio = it }
             )
-            Campo("Cotización CLP", importe, { importe = it }, s.errores["importe"], "importe")
-            Campo("Informe", informe, { informe = it }, s.errores["informe"], "informe")
-            CampoFecha(
-                "Garantía hasta (DD-MM-AA)",
-                garantia,
-                { garantia = it },
-                s.errores["garantiaHasta"]
+
+            Campo(
+                "Descripción",
+                descripcion,
+                { descripcion = it },
+                s.errores["descripcion"],
+                "descripcion"
             )
-            CampoFecha(
-                "Mantención (DD-MM-AA)",
-                mantenimiento,
-                { mantenimiento = it },
-                s.errores["mantenimiento"]
+
+            Campo(
+                "Correo de contacto",
+                correo,
+                { correo = it },
+                s.errores["correoContacto"],
+                "correo"
             )
-        } else if (!nueva) {
+
+        } else {
+
+            CampoSoloLectura("Servicio", servicio)
+            CampoSoloLectura("Problema informado", descripcion)
+            CampoSoloLectura("Correo de contacto", correo)
+        }
+
+        if (nueva) {
+
+            Button(
+                enabled = habilitado,
+                onClick = { guardar("Recibida") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("guardar_atencion")
+            ) {
+                Text("Guardar solicitud")
+            }
+
+        } else if (editarTecnico && !soloConsulta) {
+
+            HorizontalDivider()
+
+            when (accion) {
+
+                AccionAtencion.DIAGNOSTICAR,
+                AccionAtencion.COTIZAR,
+                AccionAtencion.RECOTIZAR,
+                AccionAtencion.REVISAR -> {
+
+                    Text(
+                        "Diagnóstico y presupuesto",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Campo(
+                        "Diagnóstico y reparación propuesta",
+                        informe,
+                        { informe = it },
+                        s.errores["informe"],
+                        "informe"
+                    )
+
+                    Campo(
+                        "Cotización CLP",
+                        importe,
+                        { importe = it },
+                        s.errores["importe"],
+                        "importe"
+                    )
+
+                    foto()
+
+                    if (accion == AccionAtencion.DIAGNOSTICAR ||
+                        accion == AccionAtencion.COTIZAR
+                    ) {
+
+                        OutlinedButton(
+                            enabled = habilitado,
+                            onClick = {
+
+                                if (informe.trim().length < 10) {
+                                    errorLocal =
+                                        "Describe el diagnóstico técnico."
+                                } else {
+                                    guardar(
+                                        "Diagnóstico",
+                                        a.importe,
+                                        informe.trim()
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Guardar solo diagnóstico")
+                        }
+                    }
+
+                    Button(
+                        enabled = habilitado,
+                        onClick = { cotizar() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("guardar_atencion")
+                    ) {
+
+                        Text(
+                            when (accion) {
+                                AccionAtencion.RECOTIZAR ->
+                                    "Enviar nueva cotización"
+                                AccionAtencion.REVISAR ->
+                                    "Actualizar cotización"
+                                else ->
+                                    "Guardar y enviar cotización"
+                            }
+                        )
+                    }
+                }
+
+                AccionAtencion.REPARAR -> {
+
+                    Text(
+                        "El cliente autorizó la reparación.",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    CampoSoloLectura(
+                        "Importe aprobado CLP",
+                        a.importe.toString()
+                    )
+
+                    CampoSoloLectura(
+                        "Diagnóstico técnico",
+                        a.informe
+                    )
+
+                    Button(
+                        enabled = habilitado,
+                        onClick = {
+                            guardar("En reparación")
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("guardar_atencion")
+                    ) {
+                        Text("Iniciar reparación")
+                    }
+                }
+
+                AccionAtencion.FINALIZAR -> {
+
+                    CampoSoloLectura(
+                        "Diagnóstico y presupuesto original",
+                        a.informe
+                    )
+
+                    CampoSoloLectura(
+                        "Importe aprobado CLP",
+                        a.importe.toString()
+                    )
+
+                    Campo(
+                        "Informe final de reparación",
+                        informeFinal,
+                        { informeFinal = it },
+                        s.errores["informe"],
+                        "informe"
+                    )
+
+                    CampoFecha(
+                        "Garantía hasta",
+                        garantia,
+                        { garantia = it },
+                        s.errores["garantiaHasta"]
+                    )
+
+                    CampoFecha(
+                        "Próxima mantención",
+                        mantenimiento,
+                        { mantenimiento = it },
+                        s.errores["mantenimiento"]
+                    )
+
+                    foto()
+
+                    Button(
+                        enabled = habilitado,
+                        onClick = {
+
+                            if (informeFinal.trim().length < 10) {
+
+                                errorLocal =
+                                    "Describe la reparación realizada."
+
+                            } else {
+
+                                guardar(
+                                    "Finalizada",
+                                    a.importe,
+                                    a.informe +
+                                        "\n\nInforme final:\n" +
+                                        informeFinal.trim()
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("guardar_atencion")
+                    ) {
+                        Text("Finalizar reparación")
+                    }
+                }
+
+                AccionAtencion.CONSULTAR -> Unit
+            }
+
+        } else {
+
+            HorizontalDivider()
 
             Text(
                 "Información técnica",
                 style = MaterialTheme.typography.titleMedium
             )
 
-            CampoSoloLectura("Estado", estado)
-            CampoSoloLectura("Cotización CLP", importe)
-            CampoSoloLectura("Informe técnico", informe)
-            CampoSoloLectura("Garantía hasta", mostrarFecha(garantia))
-            CampoSoloLectura("Mantención", mostrarFecha(mantenimiento))
             CampoSoloLectura(
-                "Evidencia",
-                if (a.evidencia.isNullOrBlank())
-                    "Sin fotografía"
-                else
-                    "Fotografía registrada"
+                "Cotización CLP",
+                a.importe.toString()
+            )
+
+            CampoSoloLectura(
+                "Informe técnico",
+                a.informe
+            )
+
+            CampoSoloLectura(
+                "Garantía hasta",
+                a.garantiaHasta.orEmpty()
+            )
+
+            CampoSoloLectura(
+                "Próxima mantención",
+                a.mantenimiento.orEmpty()
+            )
+
+            if (editarSolicitud && !soloConsulta) {
+
+                Button(
+                    enabled = habilitado,
+                    onClick = { guardar(a.estado) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("guardar_atencion")
+                ) {
+                    Text("Guardar solicitud")
+                }
+            }
+        }
+
+        if (errorLocal.isNotBlank()) {
+
+            Text(
+                errorLocal,
+                color = MaterialTheme.colorScheme.error
             )
         }
 
-        if (!nueva) {
-            CampoSoloLectura(
-                "Autorización del cliente",
-                a.autorizacion
-            )
-        }
-
-        if (editarTecnico) foto()
-        Button(
-            enabled = !s.guardando && !s.cargando && !s.offline,
-            onClick = {
-                pendiente = s.revision
-                onGuardar(
-                    a.copy(
-                        equipoId = equipoId,
-                        tipoServicio = servicio,
-                        descripcion = descripcion,
-                        correoContacto = correo,
-                        estado = estado,
-                        importe = importe.replace(',', '.').toDoubleOrNull() ?: -1.0,
-                        informe = informe,
-                        garantiaHasta = garantia,
-                        mantenimiento = mantenimiento,
-                        evidencia = a.evidencia.orEmpty(),
-                    )
-                )
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guardar_atencion"),
+        TextButton(
+            onClick = onVolver,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (nueva) "Guardar solicitud" else "Guardar actualización")
+            Text("Volver")
         }
-        TextButton(onClick = onVolver) { Text("Volver") }
     }
 }
-
