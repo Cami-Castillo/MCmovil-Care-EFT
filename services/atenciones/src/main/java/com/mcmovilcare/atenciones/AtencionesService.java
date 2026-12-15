@@ -145,6 +145,10 @@ public class AtencionesService {
             atencion.setAutorizacion("Pendiente");
         }
 
+        if (!nueva) {
+            validarEdicion(atencion, datos);
+        }
+
         atencion.setTipoServicio(datos.tipoServicio());
         atencion.setDescripcion(datos.descripcion());
         atencion.setCorreoContacto(datos.correoContacto());
@@ -157,9 +161,7 @@ public class AtencionesService {
             atencion.setGarantiaHasta("");
             atencion.setMantenimiento("");
 
-        } else {
-
-            validarEdicion(atencion, datos);
+        } else if (!identidad.esRecepcionista()) {
 
             boolean cambioImporte = !Objects.equals(
                     atencion.getImporte(),
@@ -176,7 +178,7 @@ public class AtencionesService {
             atencion.setMantenimiento(datos.mantenimiento());
         }
 
-        if (!identidad.esCliente()) {
+        if (!nueva && (identidad.esAdmin() || identidad.esTecnico())) {
 
             if (datos.evidencia() != null &&
                     !datos.evidencia().isBlank()) {
@@ -200,6 +202,26 @@ public class AtencionesService {
             AtencionEntidad actual,
             AtencionEntrada datos) {
 
+        if (identidad.esTecnico()) {
+
+            boolean cambioSolicitud =
+                    !Objects.equals(
+                            actual.getTipoServicio(),
+                            datos.tipoServicio()) ||
+                    !Objects.equals(
+                            actual.getDescripcion(),
+                            datos.descripcion()) ||
+                    !Objects.equals(
+                            actual.getCorreoContacto(),
+                            datos.correoContacto());
+
+            if (cambioSolicitud) {
+                throw new ResponseStatusException(
+                        FORBIDDEN,
+                        "El tecnico no puede modificar la solicitud original");
+            }
+        }
+
         if (identidad.esRecepcionista()) {
 
             boolean cambioTecnico =
@@ -210,11 +232,11 @@ public class AtencionesService {
                     !Objects.equals(
                             actual.getInforme(), datos.informe()) ||
                     !Objects.equals(
-                            actual.getGarantiaHasta(), datos.garantiaHasta()) ||
+                            Objects.toString(actual.getGarantiaHasta(), ""), Objects.toString(datos.garantiaHasta(), "")) ||
                     !Objects.equals(
-                            actual.getMantenimiento(), datos.mantenimiento()) ||
+                            Objects.toString(actual.getMantenimiento(), ""), Objects.toString(datos.mantenimiento(), "")) ||
                     !Objects.equals(
-                            actual.getEvidencia(), datos.evidencia());
+                            Objects.toString(actual.getEvidencia(), ""), Objects.toString(datos.evidencia(), ""));
 
             if (cambioTecnico) {
                 throw new ResponseStatusException(
