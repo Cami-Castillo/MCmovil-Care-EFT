@@ -525,6 +525,7 @@ class IntegracionTest {
     var d = entrada();
     d.put("estado", "En reparación");
     d.put("importe", 15000);
+    d.put("informe", "Reparacion requerida");
 
     autorizado(
         put("/api/atenciones/" + id)
@@ -571,7 +572,7 @@ class IntegracionTest {
     var d = entrada();
     d.put("estado", "En reparación");
     d.put("importe", 15000);
-    d.put("informe", "Reparacion en curso");
+    d.put("informe", "Reparacion requerida");
 
     autorizado(
         put("/api/atenciones/" + id)
@@ -648,6 +649,104 @@ class IntegracionTest {
         .andExpect(jsonPath("$.estado").value("Finalizada"));
 
     autorizado(delete("/api/atenciones/" + id))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void noModificarSolicitudDespuesDelDiagnostico() throws Exception {
+
+    long id = crear();
+    cotizar(id);
+
+    var d = entrada();
+    d.put("estado", "Cotizada");
+    d.put("importe", 15000);
+    d.put("informe", "Reparacion requerida");
+    d.put("descripcion", "Descripcion original modificada");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void noModificarCotizacionAprobada() throws Exception {
+
+    long id = crear();
+    cotizar(id);
+    aprobar(id);
+
+    var d = entrada();
+    d.put("estado", "Cotizada");
+    d.put("importe", 25000);
+    d.put("informe", "Reparacion requerida");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void conservarDiagnosticoAlFinalizar() throws Exception {
+
+    long id = crear();
+    cotizar(id);
+    aprobar(id);
+
+    var inicio = entrada();
+    inicio.put("estado", "En reparación");
+    inicio.put("importe", 15000);
+    inicio.put("informe", "Reparacion requerida");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(inicio)))
+        .andExpect(status().isOk());
+
+    var d = entrada();
+    d.put("estado", "Finalizada");
+    d.put("importe", 15000);
+    d.put("informe", "Reparacion realizada correctamente");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.informe").value(
+            "Reparacion requerida\n\nInforme final:\nReparacion realizada correctamente"));
+  }
+
+  @Test
+  void noModificarInformeFinalizado() throws Exception {
+
+    long id = crear();
+    cotizar(id);
+    aprobar(id);
+    iniciarReparacion(id);
+
+    var d = entrada();
+    d.put("estado", "Finalizada");
+    d.put("importe", 15000);
+    d.put("informe", "Reparacion realizada");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk());
+
+    d.put("informe", "Informe modificado");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
         .andExpect(status().isConflict());
   }
 }

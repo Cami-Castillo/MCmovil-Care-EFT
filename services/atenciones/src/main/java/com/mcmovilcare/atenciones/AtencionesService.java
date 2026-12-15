@@ -173,7 +173,24 @@ public class AtencionesService {
 
             atencion.setEstado(datos.estado());
             atencion.setImporte(datos.importe());
-            atencion.setInforme(datos.informe());
+            if ("Finalizada".equals(datos.estado())) {
+
+                String anterior = atencion.getInforme();
+                String informe = datos.informe();
+
+                if (!informe.startsWith(anterior + "\n\nInforme final:\n")) {
+
+                    informe = anterior +
+                            "\n\nInforme final:\n" +
+                            informe;
+                }
+
+                atencion.setInforme(informe);
+
+            } else {
+
+                atencion.setInforme(datos.informe());
+            }
             atencion.setGarantiaHasta(datos.garantiaHasta());
             atencion.setMantenimiento(datos.mantenimiento());
         }
@@ -202,7 +219,15 @@ public class AtencionesService {
             AtencionEntidad actual,
             AtencionEntrada datos) {
 
-        if (identidad.esTecnico()) {
+        if ("Finalizada".equals(actual.getEstado())) {
+
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "Las atenciones finalizadas son de solo consulta");
+        }
+
+        if (identidad.esTecnico() ||
+                !"Recibida".equals(actual.getEstado())) {
 
             boolean cambioSolicitud =
                     !Objects.equals(
@@ -218,7 +243,7 @@ public class AtencionesService {
             if (cambioSolicitud) {
                 throw new ResponseStatusException(
                         FORBIDDEN,
-                        "El tecnico no puede modificar la solicitud original");
+                        "La solicitud original no puede modificarse en esta etapa");
             }
         }
 
@@ -243,6 +268,16 @@ public class AtencionesService {
                         FORBIDDEN,
                         "Recepcion no puede modificar datos tecnicos");
             }
+        }
+
+        if ("Cotizada".equals(actual.getEstado()) &&
+                "Aprobada".equals(actual.getAutorizacion()) &&
+                (!Objects.equals(actual.getImporte(), datos.importe()) ||
+                 !Objects.equals(actual.getInforme(), datos.informe()))) {
+
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "No se puede modificar una cotizacion aprobada");
         }
 
         String origen = actual.getEstado();

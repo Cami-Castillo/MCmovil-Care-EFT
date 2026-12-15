@@ -179,7 +179,9 @@ val clasesLogica = fileTree(
  include(
   "**/validation/**",
   "**/repository/**",
-  "**/viewmodel/**"
+  "**/viewmodel/**",
+  "**/data/model/FiltroAtencion*.class",
+  "**/data/model/AccionAtencion*.class"
  )
 }
 
