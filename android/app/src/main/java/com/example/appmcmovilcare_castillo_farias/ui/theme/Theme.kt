@@ -25,16 +25,44 @@ private val DarkColorScheme =
 // Paleta para el modo claro.
 private val LightColorScheme =
     lightColorScheme(
-        primary = Color(0xFF2864C7), onPrimary = Color.White,
-        primaryContainer = Color(0xFFDCE8FF), onPrimaryContainer = Color(0xFF153675),
-        secondary = Color(0xFF475569), secondaryContainer = Color(0xFFE2E8F0),
-        tertiary = Color(0xFF087E89), tertiaryContainer = Color(0xFFC9F2F2),
-        background = Color(0xFFF5F7FA), onBackground = Color(0xFF17304F),
-        surface = Color.White, surfaceContainer = Color.White, surfaceContainerLow = Color.White, surfaceContainerLowest = Color.White, surfaceContainerHigh = Color(0xFFEAF0F8), surfaceContainerHighest = Color(0xFFE3EBF6), onSurface = Color(0xFF17304F),
-        surfaceVariant = Color(0xFFE2E8F0), onSurfaceVariant = Color(0xFF475569),
-        outline = Color(0xFF8293AB), error = Color(0xFFB42318)
-    )
+        primary = Color(0xFF145BCD),
+        onPrimary = Color.White,
 
+        primaryContainer = Color(0xFFDCEAFF),
+        onPrimaryContainer = Color(0xFF0C326D),
+
+        secondary = Color(0xFF345578),
+        onSecondary = Color.White,
+
+        secondaryContainer = Color(0xFFE0ECFA),
+        onSecondaryContainer = Color(0xFF123B70),
+
+        tertiary = Color(0xFF087E89),
+        tertiaryContainer = Color(0xFFD7F3F4),
+
+        background = Color(0xFFEDF3FA),
+        onBackground = Color(0xFF10233F),
+
+        surface = Color.White,
+        onSurface = Color(0xFF10233F),
+
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFF8FAFE),
+        surfaceContainer = Color(0xFFF1F5FC),
+        surfaceContainerHigh = Color(0xFFE5EDF9),
+        surfaceContainerHighest = Color(0xFFDCE7F6),
+
+        surfaceVariant = Color(0xFFE1EAF7),
+        onSurfaceVariant = Color(0xFF52647A),
+
+        outline = Color(0xFF8295AF),
+        outlineVariant = Color(0xFFD2DFEF),
+
+        error = Color(0xFFB42318),
+        onError = Color.White,
+        errorContainer = Color(0xFFFEE4E2),
+        onErrorContainer = Color(0xFF912018)
+    )
 @Composable
 fun AppMCmovilCare_Castillo_FariasTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

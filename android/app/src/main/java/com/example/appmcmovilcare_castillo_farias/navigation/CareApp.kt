@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -213,7 +214,7 @@ fun CareApp(
                                     style =
                                         MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = colores.onSurface,
+                                    color = Color.White,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -223,7 +224,7 @@ fun CareApp(
                                     style =
                                         MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Medium,
-                                    color = colores.primary,
+                                    color = Color(0xFF93C5FD),
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -233,7 +234,7 @@ fun CareApp(
                                 text = "Centro de servicio",
                                 style =
                                     MaterialTheme.typography.labelSmall,
-                                color = colores.onSurfaceVariant,
+                                color = Color(0xFFCADDF5),
                                 maxLines = 1
                             )
                         }
@@ -241,7 +242,7 @@ fun CareApp(
                 },
 
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colores.surface
+                    containerColor = Color(0xFF082E6B)
                 ),
 
                 // Acciones principales
@@ -271,9 +272,9 @@ fun CareApp(
                                 contentDescription = "Actualizar",
                                 modifier = Modifier.size(24.dp),
                                 tint = if (disponible)
-                                    colores.primary
+                                    Color.White
                                 else
-                                    colores.onSurface.copy(alpha = 0.38f)
+                                    Color.White.copy(alpha = 0.38f)
                             )
                         }
 

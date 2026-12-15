@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -86,8 +87,8 @@ fun Dashboard(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                colores.primaryContainer,
-                                colores.secondaryContainer
+                                Color(0xFF082E6B),
+                                Color(0xFF145BCD)
                             )
                         )
                     )
@@ -102,7 +103,7 @@ fun Dashboard(
                         text = "CENTRO DE SERVICIO",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = colores.onPrimaryContainer,
+                        color = Color.White,
                         modifier = Modifier.weight(1f)
                     )
 
@@ -130,13 +131,13 @@ fun Dashboard(
                     text = titulo,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = colores.onPrimaryContainer
+                    color = Color.White
                 )
 
                 Text(
                     text = descripcion,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colores.onPrimaryContainer
+                    color = Color.White
                 )
             }
         }
@@ -183,7 +184,7 @@ fun Dashboard(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("pendientes"),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.outlinedCardColors(
                 containerColor = colores.surface
             )
@@ -241,7 +242,7 @@ fun Dashboard(
             OutlinedCard(
                 onClick = { onFiltro(FiltroAtencion.ACTIVAS) },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -370,7 +371,7 @@ private fun Indicador(
     OutlinedCard(
         onClick = onClick,
         modifier = modifier.height(154.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = colores.surface
         )
@@ -434,7 +435,7 @@ private fun AccesoRapido(
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = colores.surface
         )

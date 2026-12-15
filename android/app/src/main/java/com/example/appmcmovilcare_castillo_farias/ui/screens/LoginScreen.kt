@@ -6,6 +6,13 @@ import com.example.appmcmovilcare_castillo_farias.repository.*
 
 import android.app.Application
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import com.example.appmcmovilcare_castillo_farias.R
 import androidx.compose.foundation.layout.*
@@ -57,14 +64,73 @@ fun LoginScreen(
                 Modifier.widthIn(max = 460.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
-                    Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-                        Image(painterResource(R.drawable.logo_mcmovil), "Logo MCmovil Care", Modifier.size(88.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF061C43),
+                                    Color(0xFF082E6B),
+                                    Color(0xFF086CE5)
+                                )
+                            )
+                        )
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+
+                    Surface(
+                        color = Color.White.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(22.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.logo_mcmovil),
+                            contentDescription = "Logo MCmovil Care",
+                            modifier = Modifier
+                                .padding(8.dp)
+                                .size(76.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                        )
                     }
+
+                    Text(
+                        "PORTAL DE SERVICIO",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFB9DCFF),
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        "MCmovil Care",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+
+                    Text(
+                        "Gestion inteligente de equipos y servicios tecnicos",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFE6F2FF),
+                        textAlign = TextAlign.Center
+                    )
                 }
-                Text("PORTAL DE SERVICIO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text("MCmovil Care", style = MaterialTheme.typography.headlineMedium)
-                Text("Inicia sesión para acceder a tus equipos y atenciones.")
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    "Bienvenido",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    "Ingresa tus credenciales para continuar.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedTextField(
                     usuario,
                     { usuario = it.take(80) },
@@ -106,7 +172,7 @@ fun LoginScreen(
                         if (usuario.isNotBlank() && clave.isNotBlank()) onEntrar(usuario, clave)
                     },
                 ) {
-                    Text("Iniciar sesión")
+                    Text("Iniciar sesión", fontWeight = FontWeight.SemiBold)
                 }
 
                 OutlinedButton(
