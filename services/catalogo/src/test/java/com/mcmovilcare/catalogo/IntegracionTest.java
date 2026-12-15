@@ -22,7 +22,11 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(
     properties = {
       "spring.datasource.url=jdbc:h2:mem:catalogo;DB_CLOSE_DELAY=-1",
-      "spring.jpa.hibernate.ddl-auto=create-drop"
+      "spring.jpa.hibernate.ddl-auto=create-drop",
+      "MCCARE_CLAVE_ADMIN=PruebaAdmin26!",
+      "MCCARE_CLAVE_CLIENTE=PruebaCliente26!",
+      "MCCARE_CLAVE_TECNICO=PruebaTecnico26!",
+      "MCCARE_CLAVE_RECEPCIONISTA=PruebaRecepcion26!"
     })
 @AutoConfigureMockMvc
 class IntegracionTest {
@@ -74,7 +78,7 @@ class IntegracionTest {
 
   @BeforeEach
   void limpiar() throws Exception {
-    token = ingresar("admin", "AdminDemo26!");
+    token = ingresar("admin", "PruebaAdmin26!");
 
     repo.deleteAll();
     codigo.set(200);
@@ -95,7 +99,7 @@ class IntegracionTest {
             "estado",
             "Recibido",
             "diagnostico",
-            "Pendiente"));
+            "Pendiente", "propietario", "cliente"));
   }
 
   String crear() throws Exception {
@@ -230,15 +234,79 @@ class IntegracionTest {
 
   @Test
   void rolYRevocacionSeAplicanEnServidor() throws Exception {
-    var cliente = ingresar("cliente", "ClienteDemo26!");
+    var cliente = ingresar("cliente", "PruebaCliente26!");
     mvc.perform(get("/api/sesion").header("Authorization", cliente))
         .andExpect(jsonPath("$.rol").value("CLIENTE"));
-    var tecnico = ingresar("tecnico", "TecnicoDemo26!");
+    var tecnico = ingresar("tecnico", "PruebaTecnico26!");
     mvc.perform(delete("/api/equipos/cualquiera").header("Authorization", tecnico))
         .andExpect(status().isForbidden());
     mvc.perform(delete("/api/sesion").header("Authorization", tecnico))
         .andExpect(status().isNoContent());
     mvc.perform(get("/api/equipos").header("Authorization", tecnico))
         .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void administradorNecesitaPropietario() throws Exception {
+    var d = entrada();
+    d.remove("propietario");
+
+    autorizado(
+        post("/api/equipos")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isBadRequest());
+
+    assertEquals(0, repo.count());
+  }
+
+  @Test
+  void propietarioDebeSerCliente() throws Exception {
+    var d = entrada();
+    d.put("propietario", "admin");
+
+    autorizado(
+        post("/api/equipos")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isBadRequest());
+
+    assertEquals(0, repo.count());
+  }
+
+  @Test
+  void clienteNoPuedeAsignarOtroPropietario() throws Exception {
+    var cliente = ingresar(
+        "cliente", "PruebaCliente26!");
+
+    var d = entrada();
+    d.put("propietario", "admin");
+    d.put("estado", "Listo");
+    d.put("diagnostico", "Reparado");
+
+    mvc.perform(
+        post("/api/equipos")
+            .header("Authorization", cliente)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.propietario").value("cliente"))
+        .andExpect(jsonPath("$.estado").value("Recibido"))
+        .andExpect(jsonPath("$.diagnostico").value("Pendiente"));
+  }
+
+  @Test
+  void tecnicoNoPuedeCrearEquipo() throws Exception {
+    var tecnico = ingresar(
+        "tecnico", "PruebaTecnico26!");
+
+    mvc.perform(
+        post("/api/equipos")
+            .header("Authorization", tecnico)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(entrada())))
+        .andExpect(status().isForbidden());
+
+    assertEquals(0, repo.count());
   }
 }

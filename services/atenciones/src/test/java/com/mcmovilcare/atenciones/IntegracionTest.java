@@ -42,11 +42,16 @@ class IntegracionTest {
             String rol =
                 "Bearer cliente-test".equals(auth)
                     ? "CLIENTE"
-                    : "Bearer tecnico-test".equals(auth) ? "TECNICO" : "ADMIN";
+                    : "Bearer otro-cliente-test".equals(auth)
+                        ? "CLIENTE"
+                        : "Bearer recepcion-test".equals(auth)
+                            ? "RECEPCIONISTA"
+                            : "Bearer tecnico-test".equals(auth)
+                                ? "TECNICO" : "ADMIN";
             String body =
                 sesion
-                    ? new ObjectMapper().writeValueAsString(Map.of("usuario", "prueba", "rol", rol))
-                    : "{}";
+                    ? new ObjectMapper().writeValueAsString(Map.of("usuario", "Bearer otro-cliente-test".equals(auth) ? "otro" : "prueba", "rol", rol))
+                    : new ObjectMapper().writeValueAsString(Map.of("id", "e1", "propietario", "prueba"));
             x.getResponseHeaders().set("Content-Type", "application/json");
             x.sendResponseHeaders(
                 sesion ? ("Bearer invalido".equals(auth) ? 401 : 200) : codigo.get(),
@@ -132,37 +137,56 @@ class IntegracionTest {
   @Test
   void crearLeerYEditar() throws Exception {
     long id = crear();
-    autorizado(get("/api/atenciones/" + id)).andExpect(jsonPath("$.historial.length()").value(1));
+
+    autorizado(get("/api/atenciones/" + id))
+        .andExpect(jsonPath("$.historial.length()").value(1))
+        .andExpect(jsonPath("$.propietario").value("prueba"));
+
+    cotizar(id);
+    aprobar(id);
+
     var d = entrada();
     d.put("informe", "Prueba finalizada");
     d.put("estado", "Finalizada");
+    d.put("importe", 15000);
     d.put("garantiaHasta", "2027-01-01");
     d.put("mantenimiento", "2027-06-01");
+
     autorizado(
-            put("/api/atenciones/" + id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(d)))
-        .andExpect(jsonPath("$.historial.length()").value(2));
-    autorizado(get("/api/atenciones")).andExpect(jsonPath("$.length()").value(1));
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.estado").value("Finalizada"))
+        .andExpect(jsonPath("$.autorizacion").value("Aprobada"))
+        .andExpect(jsonPath("$.historial.length()").value(4));
+
+    autorizado(get("/api/atenciones"))
+        .andExpect(jsonPath("$.length()").value(1));
   }
 
   @Test
   void autorizado() throws Exception {
     long id = crear();
-    autorizado(
-            patch("/api/atenciones/" + id + "/autorizacion")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"autorizacion\":\"Aprobada\"}"))
+
+    cotizar(id);
+    aprobar(id);
+
+    autorizado(get("/api/atenciones/" + id))
         .andExpect(jsonPath("$.autorizacion").value("Aprobada"));
   }
 
   @Test
   void autorizadoInvalido() throws Exception {
     long id = crear();
-    autorizado(
-            patch("/api/atenciones/" + id + "/autorizacion")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"autorizacion\":\"Otro\"}"))
+
+    cotizar(id);
+
+    mvc.perform(
+        patch("/api/atenciones/" + id + "/autorizacion")
+            .header("Authorization", "Bearer cliente-test")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"autorizacion\":\"Otro\"}"))
         .andExpect(status().isBadRequest());
   }
 
@@ -269,28 +293,46 @@ class IntegracionTest {
   @Test
   void imagenReal() throws Exception {
     var out = new java.io.ByteArrayOutputStream();
+
     javax.imageio.ImageIO.write(
-        new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB),
-        "png",
-        out);
-    String s =
-        autorizado(
-                multipart("/api/evidencias")
-                    .file(
-                        new MockMultipartFile("archivo", "a.png", "image/png", out.toByteArray())))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-    String nombre = json.readTree(s).get("nombre").asText();
-    autorizado(get("/api/evidencias/" + nombre)).andExpect(status().isOk());
+        new java.awt.image.BufferedImage(
+            2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB),
+        "png", out);
+
+    String s = autorizado(
+        multipart("/api/evidencias")
+            .file(new MockMultipartFile(
+                "archivo", "a.png",
+                "image/png", out.toByteArray())))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    String nombre = json.readTree(s)
+        .get("nombre").asText();
+
+    long id = crear();
+
     var d = entrada();
     d.put("evidencia", nombre);
+
     autorizado(
-            post("/api/atenciones")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(d)))
-        .andExpect(status().isCreated());
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.evidencia").value(nombre));
+
+    mvc.perform(
+        get("/api/evidencias/" + nombre)
+            .header("Authorization", "Bearer cliente-test"))
+        .andExpect(status().isOk());
+
+    mvc.perform(
+        get("/api/evidencias/" + nombre)
+            .header("Authorization", "Bearer otro-cliente-test"))
+        .andExpect(status().isNotFound());
   }
 
   @Test
@@ -348,5 +390,95 @@ class IntegracionTest {
                 .content(json.writeValueAsString(datos)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.autorizacion").value("Pendiente"));
+  }
+
+  private void cotizar(long id) throws Exception {
+    var d = entrada();
+    d.put("estado", "Cotizada");
+    d.put("importe", 15000);
+    d.put("informe", "Reparacion requerida");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.estado").value("Cotizada"))
+        .andExpect(jsonPath("$.autorizacion").value("Pendiente"));
+  }
+
+  private void aprobar(long id) throws Exception {
+    mvc.perform(
+        patch("/api/atenciones/" + id + "/autorizacion")
+            .header("Authorization", "Bearer cliente-test")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"autorizacion\":\"Aprobada\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.autorizacion").value("Aprobada"));
+  }
+
+  @Test
+  void administradorNoPuedeAutorizarCotizacion() throws Exception {
+    long id = crear();
+    cotizar(id);
+
+    autorizado(
+        patch("/api/atenciones/" + id + "/autorizacion")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"autorizacion\":\"Aprobada\"}"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void noPuedeFinalizarSinAprobacion() throws Exception {
+    long id = crear();
+    cotizar(id);
+
+    var d = entrada();
+    d.put("estado", "Finalizada");
+    d.put("importe", 15000);
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isConflict());
+
+    autorizado(get("/api/atenciones/" + id))
+        .andExpect(jsonPath("$.estado").value("Cotizada"));
+  }
+
+  @Test
+  void otroClienteNoPuedeConsultarAtencion() throws Exception {
+    long id = crear();
+
+    mvc.perform(
+        get("/api/atenciones/" + id)
+            .header("Authorization", "Bearer otro-cliente-test"))
+        .andExpect(status().isNotFound());
+
+    mvc.perform(
+        get("/api/atenciones")
+            .header("Authorization", "Bearer otro-cliente-test"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(0));
+  }
+
+  @Test
+  void recepcionNoPuedeCambiarImporte() throws Exception {
+    long id = crear();
+
+    var d = entrada();
+    d.put("importe", 25000);
+
+    mvc.perform(
+        put("/api/atenciones/" + id)
+            .header("Authorization", "Bearer recepcion-test")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isForbidden());
+
+    autorizado(get("/api/atenciones/" + id))
+        .andExpect(jsonPath("$.importe").value(0));
   }
 }

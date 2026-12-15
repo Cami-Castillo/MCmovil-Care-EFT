@@ -67,7 +67,12 @@ fun CareApp(
         viewModelStoreOwner = owner,
         factory = viewModelFactory {
             initializer {
-                UsuarioViewModel(vm.repo)
+                UsuarioViewModel(
+                    vm.repo,
+                    CuentaRepository(),
+                    vm.sesion.token,
+                    onSalir
+                )
             }
         }
     )
@@ -85,6 +90,7 @@ fun CareApp(
     )
 
     val perfil by usuarioVM.perfil.collectAsStateWithLifecycle()
+    val cargandoPerfil by usuarioVM.cargando.collectAsStateWithLifecycle()
     val erroresPerfil by usuarioVM.errores.collectAsStateWithLifecycle()
     val guardandoPerfil by usuarioVM.guardando.collectAsStateWithLifecycle()
     val mensajePerfil by usuarioVM.mensaje.collectAsStateWithLifecycle()
@@ -793,12 +799,16 @@ fun CareApp(
                             perfil = perfil,
                             errores = erroresPerfil,
                             guardando = guardandoPerfil,
+                            cargando = cargandoPerfil,
                             mensaje = mensajePerfil,
                             error = errorPerfil
                         ),
                         usuarioVM::guardarPerfil,
                         usuario = vm.sesion.usuario,
-                        rol = nombreRol
+                        rol = nombreRol,
+                        seguridad = {
+                            com.example.appmcmovilcare_castillo_farias.ui.components.SeguridadCuenta(usuarioVM)
+                        }
                     ) {
                         nav.popBackStack()
                     }

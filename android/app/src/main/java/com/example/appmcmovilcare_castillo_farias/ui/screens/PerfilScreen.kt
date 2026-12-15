@@ -1,37 +1,17 @@
 package com.example.appmcmovilcare_castillo_farias.ui.screens
 
-import com.example.appmcmovilcare_castillo_farias.data.model.*
-import com.example.appmcmovilcare_castillo_farias.data.remote.*
-import com.example.appmcmovilcare_castillo_farias.repository.*
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.*
-import coil.compose.AsyncImage
-import com.example.appmcmovilcare_castillo_farias.BuildConfig
-import com.example.appmcmovilcare_castillo_farias.R
-import com.example.appmcmovilcare_castillo_farias.ui.components.AdjuntoImagen
-import com.example.appmcmovilcare_castillo_farias.viewmodel.CareViewModel
-
-import java.time.LocalDate
-
+import com.example.appmcmovilcare_castillo_farias.data.model.*
 import com.example.appmcmovilcare_castillo_farias.ui.components.*
 
 @Composable
@@ -40,61 +20,141 @@ internal fun PerfilScreen(
     guardar: (Perfil) -> Unit,
     usuario: String = "",
     rol: String = "",
+    seguridad: @Composable () -> Unit = {},
     volver: () -> Unit
 ) {
-    var nombre by rememberSaveable(s.perfil) { mutableStateOf(s.perfil.nombre) }
-    var correo by rememberSaveable(s.perfil) { mutableStateOf(s.perfil.correo) }
-    var direccion by rememberSaveable(s.perfil) { mutableStateOf(s.perfil.direccion) }
-    var terminos by rememberSaveable(s.perfil) { mutableStateOf(s.perfil.aceptaTerminos) }
+
+    var nombre by rememberSaveable(s.perfil) {
+        mutableStateOf(s.perfil.nombre)
+    }
+
+    var correo by rememberSaveable(s.perfil) {
+        mutableStateOf(s.perfil.correo)
+    }
+
+    var direccion by rememberSaveable(s.perfil) {
+        mutableStateOf(s.perfil.direccion)
+    }
+
+    var terminos by rememberSaveable(s.perfil) {
+        mutableStateOf(s.perfil.aceptaTerminos)
+    }
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Encabezado("Datos de contacto", "Actualiza tu información de contacto de demostración.", Icons.Default.Person)
-                CampoSoloLectura("Usuario", usuario)
+
+        Encabezado(
+            "Mi perfil",
+            "Gestiona tu informacion personal.",
+            Icons.Default.Person
+        )
+
+        CampoSoloLectura("Usuario", usuario)
+
         CampoSoloLectura("Rol", rol)
 
         Text(
-            "Los datos de contacto se guardan localmente por ahora.",
+            "Datos de la cuenta",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Campo(
+            "Nombre completo",
+            nombre,
+            { nombre = it.take(120) },
+            s.errores["nombre"],
+            "perfil_nombre"
+        )
+
+        Campo(
+            "Correo electronico",
+            correo,
+            { correo = it.take(150) },
+            s.errores["correo"],
+            "perfil_correo"
+        )
+
+        HorizontalDivider()
+
+        Text(
+            "Datos adicionales",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Text(
+            "La direccion y las preferencias se guardan en este dispositivo.",
             style = MaterialTheme.typography.bodySmall
         )
-        Campo("Nombre", nombre, { nombre = it }, s.errores["nombre"], "perfil_nombre")
-        Campo("Correo", correo, { correo = it }, s.errores["correo"], "perfil_correo")
+
         Campo(
-            "Dirección",
+            "Direccion (opcional)",
             direccion,
-            { direccion = it },
+            { direccion = it.take(200) },
             s.errores["direccion"],
-            "perfil_direccion",
+            "perfil_direccion"
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = terminos, onCheckedChange = { terminos = it })
-            Text("Acepto los términos de la demostración")
-        }
-        ErrorCampo(s.errores["terminos"])
-        Button(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            enabled = !s.guardando,
-            onClick = { guardar(Perfil(nombre, correo, direccion, terminos)) },
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Guardar datos")
+
+            Checkbox(
+                checked = terminos,
+                onCheckedChange = { terminos = it }
+            )
+
+            Text("Acepto los terminos de la demostracion")
         }
-        s.mensaje?.let { Text(it) }
+
+        Button(
+            modifier = Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp),
+            enabled = !s.guardando && !s.cargando && !s.offline,
+            onClick = {
+                guardar(
+                    Perfil(
+                        nombre,
+                        correo,
+                        direccion,
+                        terminos
+                    )
+                )
+            }
+        ) {
+            Text("Guardar cambios")
+        }
+
+        if (s.guardando || s.cargando) {
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth()
+            )
+        }
+
+        s.mensaje?.let {
+            Text(
+                it,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
         s.error?.let {
             Text(
                 it,
                 color = MaterialTheme.colorScheme.error
             )
         }
-        Card {
-            Column(Modifier.padding(16.dp)) {
-                Text("Resumen guardado")
-                Text(s.perfil.nombre)
-                Text(s.perfil.correo)
-                Text(s.perfil.direccion)
-            }
+
+        HorizontalDivider()
+
+        seguridad()
+
+        TextButton(onClick = volver) {
+            Text("Volver")
         }
-        TextButton(onClick = volver) { Text("Volver") }
     }
 }
-
