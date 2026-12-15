@@ -159,6 +159,7 @@ fun Dashboard(
                 else
                     "Equipos registrados",
                 icon = Icons.Default.Build,
+                onClick = onEquipos,
                 modifier = Modifier.weight(1f)
             )
 
@@ -169,6 +170,7 @@ fun Dashboard(
                 else
                     "Atenciones registradas",
                 icon = Icons.AutoMirrored.Filled.List,
+                onClick = onAtenciones,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -176,6 +178,7 @@ fun Dashboard(
         // Autorizaciones pendientes
 
         OutlinedCard(
+            onClick = onAtenciones,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("pendientes"),
@@ -235,6 +238,7 @@ fun Dashboard(
 
         if (rol == "TECNICO") {
             OutlinedCard(
+                onClick = onAtenciones,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp)
             ) {
@@ -318,11 +322,13 @@ private fun Indicador(
     cantidad: Int,
     etiqueta: String,
     icon: ImageVector,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colores = MaterialTheme.colorScheme
 
     OutlinedCard(
+        onClick = onClick,
         modifier = modifier.height(154.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.outlinedCardColors(
@@ -349,11 +355,23 @@ private fun Indicador(
                 )
             }
 
-            Text(
-                text = cantidad.toString(),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = cantidad.toString(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Abrir sección",
+                    tint = colores.primary
+                )
+            }
 
             Text(
                 text = etiqueta,
