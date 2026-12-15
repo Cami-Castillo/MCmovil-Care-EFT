@@ -39,14 +39,14 @@ android {
    "String",
    "CATALOGO_URL",
    "\"${providers.gradleProperty("CATALOGO_URL")
-    .getOrElse("http://127.0.0.1:8081/")}\""
+    .getOrElse("http://10.0.2.2:8081/")}\""
   )
 
   buildConfigField(
    "String",
    "ATENCIONES_URL",
    "\"${providers.gradleProperty("ATENCIONES_URL")
-    .getOrElse("http://127.0.0.1:8082/")}\""
+    .getOrElse("http://10.0.2.2:8082/")}\""
   )
  }
 

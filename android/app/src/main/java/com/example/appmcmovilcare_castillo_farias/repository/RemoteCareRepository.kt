@@ -18,6 +18,13 @@ class RemoteCareRepository(
 ) : CareRepository {
     private val gson = Gson()
 
+    private fun normalizar(a: Atencion): Atencion =
+        a.copy(
+            evidencia = a.evidencia.orEmpty(),
+            garantiaHasta = a.garantiaHasta.orEmpty(),
+            mantenimiento = a.mantenimiento.orEmpty()
+        )
+
     override suspend fun equipos(): Datos<Equipo> {
         try {
             val lista = catalogo.equipos()
@@ -31,12 +38,12 @@ class RemoteCareRepository(
 
     override suspend fun atenciones(): Datos<Atencion> {
         try {
-            val lista = atenciones.atenciones()
+            val lista = atenciones.atenciones().map { normalizar(it) }
             cache.guardar("atenciones", gson.toJson(lista))
             return Datos(lista)
         } catch (e: IOException) {
             val json = cache.leer("atenciones") ?: throw e
-            return Datos(gson.fromJson(json, Array<Atencion>::class.java).toList(), true)
+            return Datos(gson.fromJson(json, Array<Atencion>::class.java).map { normalizar(it) }, true)
         }
     }
 

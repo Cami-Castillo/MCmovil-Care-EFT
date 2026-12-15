@@ -33,6 +33,7 @@ import com.example.appmcmovilcare_castillo_farias.ui.components.AdjuntoImagen
 import com.example.appmcmovilcare_castillo_farias.viewmodel.CareViewModel
 
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 import com.example.appmcmovilcare_castillo_farias.ui.components.*
 
@@ -42,6 +43,9 @@ fun AtencionForm(
     a: Atencion,
     onGuardar: (Atencion) -> Unit,
     onVolver: () -> Unit,
+    cliente: Boolean = false,
+    tecnico: Boolean = false,
+    recepcionista: Boolean = false,
     foto: @Composable () -> Unit = {},
 ) {
     var equipoId by rememberSaveable(a.id) { mutableStateOf(a.equipoId) }
@@ -53,6 +57,17 @@ fun AtencionForm(
     var informe by rememberSaveable(a.id) { mutableStateOf(a.informe) }
     var garantia by rememberSaveable(a.id) { mutableStateOf(a.garantiaHasta) }
     var mantenimiento by rememberSaveable(a.id) { mutableStateOf(a.mantenimiento) }
+    val nueva = a.id == 0L
+    val editarSolicitud = nueva || (!tecnico && !cliente)
+    val editarTecnico = !nueva && !cliente && !recepcionista
+
+    fun mostrarFecha(valor: String): String =
+        runCatching {
+            LocalDate.parse(valor).format(
+                DateTimeFormatter.ofPattern("dd-MM-yy")
+            )
+        }.getOrDefault(valor)
+
     var pendiente by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(s.revision, s.guardando) {
         if (pendiente != null && s.revision > pendiente!! && !s.guardando) {
@@ -68,8 +83,24 @@ fun AtencionForm(
             if (a.id == 0L) "Nueva solicitud" else "Editar atención",
             style = MaterialTheme.typography.headlineSmall,
         )
-        Selector("Equipo", equipoId, s.equipos.map { it.id to it.nombre }, { equipoId = it })
+        if (a.id == 0L) {
+            Selector(
+                "Equipo",
+                equipoId,
+                s.equipos.filter {
+                    !it.propietario.isNullOrBlank()
+                }.map { it.id to it.nombre },
+                { equipoId = it }
+            )
+        } else {
+            CampoSoloLectura(
+                "Equipo asociado",
+                s.equipos.find { it.id == equipoId }?.nombre
+                    ?: equipoId
+            )
+        }
         ErrorCampo(s.errores["equipoId"])
+        if (editarSolicitud) {
         Selector("Servicio", servicio, Validacion.servicios.map { it to it }, { servicio = it })
         Campo(
             "Descripción",
@@ -79,27 +110,57 @@ fun AtencionForm(
             "descripcion",
         )
         Campo("Correo de contacto", correo, { correo = it }, s.errores["correoContacto"], "correo")
-        if (a.id != 0L) {
+        } else {
+            CampoSoloLectura("Servicio", servicio)
+            CampoSoloLectura("Descripción", descripcion)
+            CampoSoloLectura("Correo de contacto", correo)
+        }
+        if (editarTecnico) {
             Text("Actualización técnica", style = MaterialTheme.typography.titleMedium)
             Selector("Estado", estado, Validacion.estadosAtencion.map { it to it }, { estado = it })
             Campo("Cotización CLP", importe, { importe = it }, s.errores["importe"], "importe")
             Campo("Informe", informe, { informe = it }, s.errores["informe"], "informe")
-            Campo(
-                "Garantía hasta (AAAA-MM-DD)",
+            CampoFecha(
+                "Garantía hasta (DD-MM-AA)",
                 garantia,
                 { garantia = it },
-                s.errores["garantiaHasta"],
-                "garantia",
+                s.errores["garantiaHasta"]
             )
-            Campo(
-                "Mantención (AAAA-MM-DD)",
+            CampoFecha(
+                "Mantención (DD-MM-AA)",
                 mantenimiento,
                 { mantenimiento = it },
-                s.errores["mantenimiento"],
-                "mantenimiento",
+                s.errores["mantenimiento"]
+            )
+        } else if (!nueva) {
+
+            Text(
+                "Información técnica",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            CampoSoloLectura("Estado", estado)
+            CampoSoloLectura("Cotización CLP", importe)
+            CampoSoloLectura("Informe técnico", informe)
+            CampoSoloLectura("Garantía hasta", mostrarFecha(garantia))
+            CampoSoloLectura("Mantención", mostrarFecha(mantenimiento))
+            CampoSoloLectura(
+                "Evidencia",
+                if (a.evidencia.isNullOrBlank())
+                    "Sin fotografía"
+                else
+                    "Fotografía registrada"
             )
         }
-        foto()
+
+        if (!nueva) {
+            CampoSoloLectura(
+                "Autorización del cliente",
+                a.autorizacion
+            )
+        }
+
+        if (editarTecnico) foto()
         Button(
             enabled = !s.guardando && !s.cargando && !s.offline,
             onClick = {
@@ -115,12 +176,13 @@ fun AtencionForm(
                         informe = informe,
                         garantiaHasta = garantia,
                         mantenimiento = mantenimiento,
+                        evidencia = a.evidencia.orEmpty(),
                     )
                 )
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guardar_atencion"),
         ) {
-            Text("Guardar solicitud")
+            Text(if (nueva) "Guardar solicitud" else "Guardar actualización")
         }
         TextButton(onClick = onVolver) { Text("Volver") }
     }

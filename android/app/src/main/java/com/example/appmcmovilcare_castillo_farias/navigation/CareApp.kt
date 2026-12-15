@@ -52,6 +52,7 @@ fun CareApp(
 
     val tecnico = vm.sesion.rol == "TECNICO"
     val cliente = vm.sesion.rol == "CLIENTE"
+    val recepcionista = vm.sesion.rol == "RECEPCIONISTA"
 
     val estadoGeneral by vm.state.collectAsStateWithLifecycle()
     val preferenciasVM: PreferenciasViewModel = viewModel(
@@ -105,6 +106,7 @@ fun CareApp(
         "ADMIN" -> "Administrador"
         "CLIENTE" -> "Cliente"
         "TECNICO" -> "Técnico"
+        "RECEPCIONISTA" -> "Recepcionista"
         else -> vm.sesion.rol
     }
 
@@ -630,7 +632,9 @@ fun CareApp(
                         },
 
                         puedeGestionar =
-                            vm.sesion.rol == "ADMIN"
+                            vm.sesion.rol == "ADMIN" || cliente || recepcionista,
+                        puedeEliminar =
+                            vm.sesion.rol == "ADMIN" || cliente
                     )
                 }
 
@@ -660,7 +664,7 @@ fun CareApp(
                             equiposVM::guardarEquipo,
                             {
                                 nav.popBackStack()
-                            }
+                            }, cliente = cliente, usuario = vm.sesion.usuario
                         )
 
                     } else {
@@ -701,7 +705,8 @@ fun CareApp(
 
                         tecnico,
 
-                        vm.imagenes
+                        vm.imagenes,
+                         recepcionista = recepcionista
                     )
                 }
 
@@ -751,7 +756,7 @@ fun CareApp(
 
                             {
                                 nav.popBackStack()
-                            }
+                            }, cliente = cliente, tecnico = tecnico, recepcionista = recepcionista
 
                         ) {
 
@@ -791,7 +796,9 @@ fun CareApp(
                             mensaje = mensajePerfil,
                             error = errorPerfil
                         ),
-                        usuarioVM::guardarPerfil
+                        usuarioVM::guardarPerfil,
+                        usuario = vm.sesion.usuario,
+                        rol = nombreRol
                     ) {
                         nav.popBackStack()
                     }

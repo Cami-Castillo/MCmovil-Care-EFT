@@ -12,6 +12,7 @@ data class Equipo(
     val numeroSerie: String = "",
     val estado: String = "Recibido",
     val diagnostico: String = "Pendiente",
+    val propietario: String? = null,
 )
 
 data class Atencion(
@@ -28,6 +29,7 @@ data class Atencion(
     val mantenimiento: String = "",
     val evidencia: String = "",
     val historial: List<String> = emptyList(),
+    val propietario: String? = null,
 )
 
 data class Perfil(

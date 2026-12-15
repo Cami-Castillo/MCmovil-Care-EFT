@@ -32,7 +32,12 @@ import com.example.appmcmovilcare_castillo_farias.viewmodel.*
 import com.example.appmcmovilcare_castillo_farias.data.model.LoginEstado
 
 @Composable
-fun LoginScreen(estado: LoginEstado, onEntrar: (String, String) -> Unit) {
+fun LoginScreen(
+    estado: LoginEstado,
+    onEntrar: (String, String) -> Unit,
+    onRegistro: () -> Unit = {},
+    onRecuperacion: () -> Unit = {}
+) {
     var usuario by remember { mutableStateOf("") }
     var clave by remember { mutableStateOf("") }
     var intento by remember { mutableStateOf(false) }
@@ -62,7 +67,7 @@ fun LoginScreen(estado: LoginEstado, onEntrar: (String, String) -> Unit) {
                 Text("Inicia sesión para acceder a tus equipos y atenciones.")
                 OutlinedTextField(
                     usuario,
-                    { usuario = it.take(50) },
+                    { usuario = it.take(80) },
                     Modifier.fillMaxWidth(),
                     label = { Text("Usuario") },
                     leadingIcon = { Icon(Icons.Default.Person, null) },
@@ -102,6 +107,22 @@ fun LoginScreen(estado: LoginEstado, onEntrar: (String, String) -> Unit) {
                     },
                 ) {
                     Text("Iniciar sesión")
+                }
+
+                OutlinedButton(
+                    onClick = onRegistro,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !estado.cargando
+                ) {
+                    Text("Crear cuenta")
+                }
+
+                TextButton(
+                    onClick = onRecuperacion,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !estado.cargando
+                ) {
+                    Text("¿Olvidaste tu contraseña?")
                 }
             }
         }

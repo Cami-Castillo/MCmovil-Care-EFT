@@ -30,6 +30,7 @@ internal fun EquiposScreen(
     editar: (Equipo) -> Unit,
     eliminar: (Equipo) -> Unit,
     puedeGestionar: Boolean,
+    puedeEliminar: Boolean = puedeGestionar,
 ) {
 
     val colores = MaterialTheme.colorScheme
@@ -326,12 +327,16 @@ internal fun EquiposScreen(
                                 Text("Editar")
                             }
 
+                            if (
+                                puedeEliminar &&
+                                s.atenciones.none { it.equipoId == e.id }
+                            ) {
                             Button(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp),
-                                enabled = accionesHabilitadas,
-                                onClick = { eliminar(e) },
+                                enabled = accionesHabilitadas && puedeEliminar,
+                                onClick = { if (puedeEliminar) eliminar(e) },
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(
                                     horizontal = 8.dp
@@ -355,6 +360,7 @@ internal fun EquiposScreen(
                                 Spacer(Modifier.width(6.dp))
 
                                 Text("Eliminar")
+                            }
                             }
                         }
                     }

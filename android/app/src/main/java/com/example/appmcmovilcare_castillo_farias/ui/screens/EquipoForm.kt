@@ -37,13 +37,27 @@ import java.time.LocalDate
 import com.example.appmcmovilcare_castillo_farias.ui.components.*
 
 @Composable
-fun EquipoForm(s: CareState, e: Equipo, onGuardar: (Equipo) -> Unit, onVolver: () -> Unit) {
+fun EquipoForm(
+    s: CareState,
+    e: Equipo,
+    onGuardar: (Equipo) -> Unit,
+    onVolver: () -> Unit,
+    cliente: Boolean = false,
+    usuario: String = ""
+) {
+    var propietario by rememberSaveable(e.id) {
+        mutableStateOf(e.propietario.orEmpty())
+    }
     var nombre by rememberSaveable(e.id) { mutableStateOf(e.nombre) }
     var marca by rememberSaveable(e.id) { mutableStateOf(e.marca) }
     var modelo by rememberSaveable(e.id) { mutableStateOf(e.modelo) }
     var serie by rememberSaveable(e.id) { mutableStateOf(e.numeroSerie) }
     var diagnostico by rememberSaveable(e.id) { mutableStateOf(e.diagnostico) }
     var estado by rememberSaveable(e.id) { mutableStateOf(e.estado) }
+    val tieneAtenciones = s.atenciones.any {
+        it.equipoId == e.id
+    }
+
     var pendiente by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(s.revision, s.guardando) {
         if (pendiente != null && s.revision > pendiente!! && !s.guardando) {
@@ -63,16 +77,63 @@ fun EquipoForm(s: CareState, e: Equipo, onGuardar: (Equipo) -> Unit, onVolver: (
         Campo("Marca", marca, { marca = it }, s.errores["marca"], "equipo_marca")
         Campo("Modelo", modelo, { modelo = it }, s.errores["modelo"], "equipo_modelo")
         Campo("Número de serie", serie, { serie = it }, s.errores["numeroSerie"], "equipo_serie")
-        Selector("Estado", estado, Validacion.estadosEquipo.map { it to it }, { estado = it })
-        Campo(
-            "Diagnóstico",
-            diagnostico,
-            { diagnostico = it },
-            s.errores["diagnostico"],
-            "equipo_diagnostico",
-        )
+        if (!cliente) {
+
+            if (tieneAtenciones) {
+
+                CampoSoloLectura(
+                    "Usuario propietario",
+                    propietario
+                )
+
+                Text(
+                    "El propietario no puede cambiarse porque existen atenciones asociadas.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+
+            } else {
+
+                Campo(
+                    "Usuario propietario",
+                    propietario,
+                    { propietario = it.take(80) },
+                    null,
+                    "equipo_propietario"
+                )
+            }
+
+            Selector(
+                "Estado",
+                estado,
+                Validacion.estadosEquipo.map { it to it },
+                { estado = it }
+            )
+
+            Campo(
+                "Diagnóstico",
+                diagnostico,
+                { diagnostico = it },
+                s.errores["diagnostico"],
+                "equipo_diagnostico"
+            )
+
+        } else {
+
+            Text(
+                "Información administrada por el personal.",
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            CampoSoloLectura(
+                "Usuario propietario",
+                e.propietario ?: usuario
+            )
+
+            CampoSoloLectura("Estado", estado)
+            CampoSoloLectura("Diagnóstico", diagnostico)
+        }
         Button(
-            enabled = !s.guardando && !s.cargando && !s.offline,
+            enabled = !s.guardando && !s.cargando && !s.offline && (cliente || tieneAtenciones || propietario.isNotBlank()),
             onClick = {
                 pendiente = s.revision
                 onGuardar(
@@ -83,6 +144,7 @@ fun EquipoForm(s: CareState, e: Equipo, onGuardar: (Equipo) -> Unit, onVolver: (
                         numeroSerie = serie,
                         estado = estado,
                         diagnostico = diagnostico,
+                        propietario = if (cliente || tieneAtenciones) e.propietario else propietario.trim(),
                     )
                 )
             },

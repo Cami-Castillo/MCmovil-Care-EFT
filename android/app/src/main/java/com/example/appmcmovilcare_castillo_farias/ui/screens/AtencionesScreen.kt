@@ -46,6 +46,7 @@ internal fun AtencionesScreen(
     cliente: Boolean,
     tecnico: Boolean,
     imagenes: coil.ImageLoader,
+    recepcionista: Boolean = false,
 ) {
 
     val colores = MaterialTheme.colorScheme
@@ -242,7 +243,7 @@ internal fun AtencionesScreen(
                         ) {
 
                             Text(
-                                "Cotización ficticia",
+                                "Cotización del servicio",
                                 style =
                                     MaterialTheme.typography.labelMedium,
                                 color = colores.onPrimaryContainer
@@ -262,11 +263,10 @@ internal fun AtencionesScreen(
                         }
                     }
 
-                    // Autorizaciones: cliente y administrador
+                    // Autorizaciones: solamente el cliente
 
                     if (
-                        !tecnico &&
-                        a.estado == "Cotizada" &&
+                        cliente && a.estado == "Cotizada" &&
                         a.autorizacion == "Pendiente"
                     ) {
 
@@ -458,7 +458,7 @@ internal fun AtencionesScreen(
 
                             // Evidencia fotográfica
 
-                            if (a.evidencia.isNotBlank()) {
+                            if (!a.evidencia.isNullOrBlank()) {
 
                                 Text(
                                     "Evidencia del equipo",
@@ -579,7 +579,7 @@ internal fun AtencionesScreen(
                                 Text("Editar atención")
                             }
 
-                            if (!tecnico) {
+                            if (!tecnico && !recepcionista) {
 
                                 Button(
                                     modifier = Modifier
@@ -667,7 +667,7 @@ private fun fechaLegible(
 
         LocalDate.parse(fecha).format(
             DateTimeFormatter.ofPattern(
-                "dd/MM/yyyy",
+                "dd-MM-yy",
                 Locale.forLanguageTag("es-CL")
             )
         )
@@ -696,7 +696,7 @@ private fun historialLegible(
             .atZone(ZoneId.of("America/Santiago"))
             .format(
                 DateTimeFormatter.ofPattern(
-                    "dd/MM/yyyy HH:mm",
+                    "dd-MM-yy HH:mm",
                     Locale.forLanguageTag("es-CL")
                 )
             )

@@ -35,7 +35,13 @@ import java.time.LocalDate
 import com.example.appmcmovilcare_castillo_farias.ui.components.*
 
 @Composable
-internal fun PerfilScreen(s: CareState, guardar: (Perfil) -> Unit, volver: () -> Unit) {
+internal fun PerfilScreen(
+    s: CareState,
+    guardar: (Perfil) -> Unit,
+    usuario: String = "",
+    rol: String = "",
+    volver: () -> Unit
+) {
     var nombre by rememberSaveable(s.perfil) { mutableStateOf(s.perfil.nombre) }
     var correo by rememberSaveable(s.perfil) { mutableStateOf(s.perfil.correo) }
     var direccion by rememberSaveable(s.perfil) { mutableStateOf(s.perfil.direccion) }
@@ -45,7 +51,13 @@ internal fun PerfilScreen(s: CareState, guardar: (Perfil) -> Unit, volver: () ->
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Encabezado("Datos de contacto", "Actualiza tu información de contacto de demostración.", Icons.Default.Person)
-        Text("Perfil local de demostración. No es una cuenta autenticada.")
+                CampoSoloLectura("Usuario", usuario)
+        CampoSoloLectura("Rol", rol)
+
+        Text(
+            "Los datos de contacto se guardan localmente por ahora.",
+            style = MaterialTheme.typography.bodySmall
+        )
         Campo("Nombre", nombre, { nombre = it }, s.errores["nombre"], "perfil_nombre")
         Campo("Correo", correo, { correo = it }, s.errores["correo"], "perfil_correo")
         Campo(

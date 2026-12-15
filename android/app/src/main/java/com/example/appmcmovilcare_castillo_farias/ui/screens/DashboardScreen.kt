@@ -50,13 +50,15 @@ fun Dashboard(
 
     val titulo = when (rol) {
         "TECNICO" -> "Tu jornada técnica"
+        "RECEPCIONISTA" -> "Tu jornada de recepción"
         "CLIENTE" -> "Tus equipos, siempre a mano"
         else -> "Tu centro de servicio"
     }
 
     val descripcion = when (rol) {
         "TECNICO" ->
-            "Consulta tus trabajos y actualiza su seguimiento."
+            "Consulta los trabajos y actualiza su seguimiento."
+        "RECEPCIONISTA" -> "Registra equipos, recibe solicitudes y consulta su seguimiento."
         "CLIENTE" ->
             "Consulta solicitudes, cotizaciones y mantenciones."
         else ->
@@ -111,6 +113,7 @@ fun Dashboard(
                             imageVector = when (rol) {
                                 "TECNICO" -> Icons.Default.Build
                                 "CLIENTE" -> Icons.Default.Person
+                                "RECEPCIONISTA" -> Icons.AutoMirrored.Filled.List
                                 else -> Icons.Default.CheckCircle
                             },
                             contentDescription = null,
@@ -286,6 +289,7 @@ fun Dashboard(
             descripcion = when (rol) {
                 "TECNICO" -> "Consulta y actualiza las atenciones"
                 "CLIENTE" -> "Consulta solicitudes y cotizaciones"
+                "RECEPCIONISTA" -> "Registra solicitudes de clientes"
                 else -> "Gestiona las atenciones técnicas"
             },
             icon = Icons.AutoMirrored.Filled.List,
