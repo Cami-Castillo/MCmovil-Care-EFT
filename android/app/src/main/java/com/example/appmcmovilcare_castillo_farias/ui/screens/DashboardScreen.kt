@@ -32,7 +32,8 @@ fun Dashboard(
     onEquipos: () -> Unit,
     onAtenciones: () -> Unit,
     onReintentar: () -> Unit,
-    rol: String = "ADMIN"
+    rol: String = "ADMIN",
+    onFiltro: (FiltroAtencion) -> Unit = { onAtenciones() }
 ) {
     val equipos = s.equipos.size
     val atenciones = s.atenciones.size
@@ -178,7 +179,7 @@ fun Dashboard(
         // Autorizaciones pendientes
 
         OutlinedCard(
-            onClick = onAtenciones,
+            onClick = { onFiltro(FiltroAtencion.PENDIENTES) },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("pendientes"),
@@ -238,7 +239,7 @@ fun Dashboard(
 
         if (rol == "TECNICO") {
             OutlinedCard(
-                onClick = onAtenciones,
+                onClick = { onFiltro(FiltroAtencion.ACTIVAS) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp)
             ) {
@@ -270,6 +271,45 @@ fun Dashboard(
                         )
                     }
                 }
+            }
+        }
+
+        // Organización de trabajos técnicos
+
+        if (rol == "TECNICO") {
+
+            Text(
+                "Organiza tu jornada",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            listOf(
+                FiltroAtencion.RECIBIDAS,
+                FiltroAtencion.DIAGNOSTICO,
+                FiltroAtencion.PENDIENTES,
+                FiltroAtencion.APROBADAS,
+                FiltroAtencion.REPARACION,
+                FiltroAtencion.RECHAZADAS,
+                FiltroAtencion.FINALIZADAS
+            ).forEach { filtro ->
+
+                val cantidad = s.atenciones.count(filtro::coincide)
+
+                AccesoRapido(
+                    titulo = filtro.etiqueta,
+                    descripcion = "$cantidad atenciones",
+                    icon = when (filtro) {
+                        FiltroAtencion.RECIBIDAS -> Icons.Default.Search
+                        FiltroAtencion.DIAGNOSTICO -> Icons.Default.Build
+                        FiltroAtencion.PENDIENTES -> Icons.Default.Notifications
+                        FiltroAtencion.APROBADAS -> Icons.Default.CheckCircle
+                        FiltroAtencion.REPARACION -> Icons.Default.Build
+                        FiltroAtencion.RECHAZADAS -> Icons.Default.Close
+                        else -> Icons.AutoMirrored.Filled.List
+                    },
+                    onClick = { onFiltro(filtro) }
+                )
             }
         }
 

@@ -47,9 +47,34 @@ internal fun AtencionesScreen(
     tecnico: Boolean,
     imagenes: coil.ImageLoader,
     recepcionista: Boolean = false,
+    filtroInicial: FiltroAtencion = FiltroAtencion.TODAS,
 ) {
 
     val colores = MaterialTheme.colorScheme
+
+    var filtro by rememberSaveable(filtroInicial) {
+        mutableStateOf(filtroInicial)
+    }
+
+    var busqueda by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    var antiguasPrimero by rememberSaveable {
+        mutableStateOf(true)
+    }
+
+    val resultados = remember(
+        s.atenciones, s.equipos, filtro, busqueda, antiguasPrimero
+    ) {
+        filtrarAtenciones(
+            s.atenciones,
+            s.equipos,
+            filtro,
+            busqueda,
+            antiguasPrimero
+        )
+    }
 
     val accionesHabilitadas =
         !s.offline && !s.guardando && !s.cargando
@@ -92,9 +117,63 @@ internal fun AtencionesScreen(
             }
         }
 
+        
+        item {
+
+            OutlinedTextField(
+                value = busqueda,
+                onValueChange = { busqueda = it },
+                label = { Text("Buscar equipo o atención") },
+                leadingIcon = {
+                    Icon(Icons.Default.Search, null)
+                },
+                trailingIcon = {
+                    if (busqueda.isNotEmpty()) {
+                        IconButton(onClick = { busqueda = "" }) {
+                            Icon(Icons.Default.Close, "Limpiar búsqueda")
+                        }
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Selector(
+                "Filtrar atenciones",
+                filtro.name,
+                FiltroAtencion.entries.map {
+                    it.name to it.etiqueta
+                },
+                { filtro = FiltroAtencion.valueOf(it) }
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            TextButton(
+                onClick = { antiguasPrimero = !antiguasPrimero }
+            ) {
+                Icon(Icons.Default.DateRange, null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (antiguasPrimero)
+                        "Más antiguas primero"
+                    else
+                        "Más recientes primero"
+                )
+            }
+
+            Text(
+                "${resultados.size} atenciones encontradas",
+                style = MaterialTheme.typography.labelMedium,
+                color = colores.onSurfaceVariant
+            )
+        }
+
         // Estado vacío
 
-        if (s.atenciones.isEmpty() && !s.cargando) {
+        if (resultados.isEmpty() && !s.cargando) {
 
             item {
 
@@ -121,12 +200,12 @@ internal fun AtencionesScreen(
                         )
 
                         Text(
-                            "No hay solicitudes registradas",
+                            "No hay atenciones para mostrar",
                             style = MaterialTheme.typography.titleMedium
                         )
 
                         Text(
-                            "Las atenciones aparecerán aquí.",
+                            "Prueba otro filtro o modifica la búsqueda.",
                             color = colores.onSurfaceVariant
                         )
                     }
@@ -136,7 +215,7 @@ internal fun AtencionesScreen(
 
         // Tarjetas de atenciones
 
-        items(s.atenciones, key = { it.id }) { a ->
+        items(resultados, key = { it.id }) { a ->
 
             var expandido by rememberSaveable(a.id) {
                 mutableStateOf(false)
@@ -180,6 +259,18 @@ internal fun AtencionesScreen(
 
                         EstadoVisual(a.estado)
                     }
+
+                    val ingreso = a.fechaIngreso()?.atZone(
+                        ZoneId.of("America/Santiago")
+                    )?.format(
+                        DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm")
+                    )
+
+                    Text(
+                        text = "Ingreso: ${ingreso ?: "Sin fecha registrada"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colores.onSurfaceVariant
+                    )
 
                     // Equipo asociado
 

@@ -110,6 +110,22 @@ fun CareApp(
 
     val nav = rememberNavController()
 
+    var filtroAtenciones by
+        androidx.compose.runtime.saveable.rememberSaveable {
+            mutableStateOf(
+                if (tecnico) FiltroAtencion.ACTIVAS
+                else FiltroAtencion.TODAS
+            )
+        }
+
+    fun abrirAtenciones(filtro: FiltroAtencion) {
+        filtroAtenciones = filtro
+        nav.navigate("atenciones") {
+            popUpTo("inicio") { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
     val colores = MaterialTheme.colorScheme
 
     val nombreRol = rolUsuario.nombre
@@ -450,7 +466,7 @@ fun CareApp(
                         selected = ruta == destino,
 
                         onClick = {
-                            navegarPrincipal(destino)
+                            if (destino == "atenciones") abrirAtenciones(if (tecnico) FiltroAtencion.ACTIVAS else FiltroAtencion.TODAS) else navegarPrincipal(destino)
                         },
 
                         icon = {
@@ -611,7 +627,8 @@ fun CareApp(
                             vm.cargar()
                         },
 
-                        rol = vm.sesion.rol
+                        rol = vm.sesion.rol,
+                        onFiltro = ::abrirAtenciones
                     )
                 }
 
@@ -710,7 +727,7 @@ fun CareApp(
                         tecnico,
 
                         vm.imagenes,
-                         recepcionista = recepcionista
+                         recepcionista = recepcionista, filtroInicial = filtroAtenciones
                     )
                 }
 
