@@ -50,9 +50,13 @@ fun CareApp(
     onSalir: () -> Unit
 ) {
 
-    val tecnico = vm.sesion.rol == "TECNICO"
-    val cliente = vm.sesion.rol == "CLIENTE"
-    val recepcionista = vm.sesion.rol == "RECEPCIONISTA"
+    val rolUsuario: RolUsuario = remember(vm.sesion.rol) {
+        RolUsuario.desde(vm.sesion.rol)
+    }
+
+    val tecnico = rolUsuario is Tecnico
+    val cliente = rolUsuario.puedeAutorizar()
+    val recepcionista = rolUsuario is Recepcionista
 
     val estadoGeneral by vm.state.collectAsStateWithLifecycle()
     val preferenciasVM: PreferenciasViewModel = viewModel(
@@ -108,13 +112,7 @@ fun CareApp(
 
     val colores = MaterialTheme.colorScheme
 
-    val nombreRol = when (vm.sesion.rol) {
-        "ADMIN" -> "Administrador"
-        "CLIENTE" -> "Cliente"
-        "TECNICO" -> "Técnico"
-        "RECEPCIONISTA" -> "Recepcionista"
-        else -> vm.sesion.rol
-    }
+    val nombreRol = rolUsuario.nombre
 
     // Navegación entre las pantallas principales
 
@@ -638,9 +636,9 @@ fun CareApp(
                         },
 
                         puedeGestionar =
-                            vm.sesion.rol == "ADMIN" || cliente || recepcionista,
+                            rolUsuario.puedeGestionarEquipos(),
                         puedeEliminar =
-                            vm.sesion.rol == "ADMIN" || cliente
+                            rolUsuario.puedeEliminarEquipos()
                     )
                 }
 
