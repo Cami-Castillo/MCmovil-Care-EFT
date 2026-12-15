@@ -144,6 +144,7 @@ class IntegracionTest {
 
     cotizar(id);
     aprobar(id);
+    iniciarReparacion(id);
 
     var d = entrada();
     d.put("informe", "Prueba finalizada");
@@ -159,7 +160,7 @@ class IntegracionTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.estado").value("Finalizada"))
         .andExpect(jsonPath("$.autorizacion").value("Aprobada"))
-        .andExpect(jsonPath("$.historial.length()").value(4));
+        .andExpect(jsonPath("$.historial.length()").value(5));
 
     autorizado(get("/api/atenciones"))
         .andExpect(jsonPath("$.length()").value(1));
@@ -480,5 +481,173 @@ class IntegracionTest {
 
     autorizado(get("/api/atenciones/" + id))
         .andExpect(jsonPath("$.importe").value(0));
+  }
+
+  @Test
+  void noEliminarAtencionEnDiagnostico() throws Exception {
+    long id = crear();
+
+    var d = entrada();
+    d.put("estado", "Diagnóstico");
+    d.put("informe", "Equipo en revision tecnica");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk());
+
+    autorizado(delete("/api/atenciones/" + id))
+        .andExpect(status().isConflict());
+
+    assertEquals(1, repo.count());
+  }
+
+  @Test
+  void noEliminarAtencionCotizada() throws Exception {
+    long id = crear();
+
+    cotizar(id);
+
+    autorizado(delete("/api/atenciones/" + id))
+        .andExpect(status().isConflict());
+
+    assertEquals(1, repo.count());
+  }
+
+  @Test
+  void noEliminarAtencionEnReparacion() throws Exception {
+    long id = crear();
+
+    cotizar(id);
+    aprobar(id);
+
+    var d = entrada();
+    d.put("estado", "En reparación");
+    d.put("importe", 15000);
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk());
+
+    autorizado(delete("/api/atenciones/" + id))
+        .andExpect(status().isConflict());
+
+    assertEquals(1, repo.count());
+  }
+
+  @Test
+  void noEliminarAtencionFinalizada() throws Exception {
+    long id = crear();
+
+    cotizar(id);
+    aprobar(id);
+    iniciarReparacion(id);
+
+    var d = entrada();
+    d.put("estado", "Finalizada");
+    d.put("importe", 15000);
+    d.put("informe", "Reparacion completada");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk());
+
+    autorizado(delete("/api/atenciones/" + id))
+        .andExpect(status().isConflict());
+
+    autorizado(get("/api/atenciones/" + id))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.estado").value("Finalizada"));
+
+    assertEquals(1, repo.count());
+  }
+
+  private void iniciarReparacion(long id) throws Exception {
+    var d = entrada();
+    d.put("estado", "En reparación");
+    d.put("importe", 15000);
+    d.put("informe", "Reparacion en curso");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  void noPuedeRetrocederADiagnosticoRecibida() throws Exception {
+    long id = crear();
+
+    var d = entrada();
+    d.put("estado", "Diagnóstico");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk());
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(entrada())))
+        .andExpect(status().isConflict());
+
+    autorizado(delete("/api/atenciones/" + id))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void noPuedeSaltarEtapaReparacion() throws Exception {
+    long id = crear();
+    cotizar(id);
+    aprobar(id);
+
+    var d = entrada();
+    d.put("estado", "Finalizada");
+    d.put("importe", 15000);
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void noPuedeReabrirAtencionFinalizada() throws Exception {
+    long id = crear();
+    cotizar(id);
+    aprobar(id);
+    iniciarReparacion(id);
+
+    var d = entrada();
+    d.put("estado", "Finalizada");
+    d.put("importe", 15000);
+    d.put("informe", "Reparacion completada");
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(d)))
+        .andExpect(status().isOk());
+
+    autorizado(
+        put("/api/atenciones/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(entrada())))
+        .andExpect(status().isConflict());
+
+    autorizado(get("/api/atenciones/" + id))
+        .andExpect(jsonPath("$.estado").value("Finalizada"));
+
+    autorizado(delete("/api/atenciones/" + id))
+        .andExpect(status().isConflict());
   }
 }

@@ -579,7 +579,7 @@ internal fun AtencionesScreen(
                                 Text("Editar atención")
                             }
 
-                            if (!tecnico && !recepcionista) {
+                            if (!tecnico && !recepcionista && a.estado == "Recibida") {
 
                                 Button(
                                     modifier = Modifier

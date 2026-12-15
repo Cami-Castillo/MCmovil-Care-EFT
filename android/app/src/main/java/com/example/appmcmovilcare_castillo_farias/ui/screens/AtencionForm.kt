@@ -117,7 +117,23 @@ fun AtencionForm(
         }
         if (editarTecnico) {
             Text("Actualización técnica", style = MaterialTheme.typography.titleMedium)
-            Selector("Estado", estado, Validacion.estadosAtencion.map { it to it }, { estado = it })
+            val estadosPermitidos = when (a.estado) {
+                "Recibida" -> listOf("Recibida", "Diagnóstico", "Cotizada")
+                "Diagnóstico" -> listOf("Diagnóstico", "Cotizada")
+                "Cotizada" -> if (a.autorizacion == "Aprobada")
+                    listOf("Cotizada", "En reparación")
+                else
+                    listOf("Cotizada")
+                "En reparación" -> listOf("En reparación", "Finalizada")
+                else -> listOf(a.estado)
+            }
+
+            Selector(
+                "Estado",
+                estado,
+                estadosPermitidos.map { it to it },
+                { estado = it }
+            )
             Campo("Cotización CLP", importe, { importe = it }, s.errores["importe"], "importe")
             Campo("Informe", informe, { informe = it }, s.errores["informe"], "informe")
             CampoFecha(

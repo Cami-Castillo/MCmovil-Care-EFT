@@ -245,6 +245,29 @@ public class AtencionesService {
             }
         }
 
+        String origen = actual.getEstado();
+        String destino = datos.estado();
+
+        boolean transicionValida =
+                Objects.equals(origen, destino) ||
+                switch (origen) {
+                    case "Recibida" ->
+                        Set.of("Diagnóstico", "Cotizada").contains(destino);
+                    case "Diagnóstico" ->
+                        "Cotizada".equals(destino);
+                    case "Cotizada" ->
+                        "En reparación".equals(destino);
+                    case "En reparación" ->
+                        "Finalizada".equals(destino);
+                    default -> false;
+                };
+
+        if (!transicionValida) {
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "No se permite cambiar de " + origen + " a " + destino);
+        }
+
         if (Set.of("En reparación", "Finalizada")
                 .contains(datos.estado())) {
 
@@ -300,7 +323,16 @@ public class AtencionesService {
             throw new ResponseStatusException(FORBIDDEN);
         }
 
-        repo.delete(uno(id));
+        var atencion = uno(id);
+
+        if (!"Recibida".equals(atencion.getEstado())) {
+
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "No se puede eliminar una atencion con trabajo tecnico registrado");
+        }
+
+        repo.delete(atencion);
     }
 
     public byte[] leerEvidencia(String nombre) {
