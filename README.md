@@ -1,161 +1,300 @@
 # MCmovil Care - EFT
 
-Aplicacion movil para la gestion de equipos, solicitudes
-de servicio tecnico y mantenciones.
+Aplicación móvil de gestión de equipos, solicitudes de servicio técnico,
+diagnósticos, cotizaciones, reparaciones y mantenciones.
 
-## Integrantes
+## Información académica
 
-- Camila Castillo
-- Alejandrina Farias
+- Institución: Duoc UC
+- Asignatura: Desarrollo de Aplicaciones Móviles - DSY1105
+- Evaluación: Examen Final Transversal
+- Integrantes: Camila Castillo y Alejandrina Farias
+- Versión: 5.0
+- Diseño visual: Clinical Pro
 
-## Tecnologias
+## Tecnologías
 
-- Kotlin
-- Jetpack Compose
+- Kotlin y Jetpack Compose
+- Material Design 3
 - Arquitectura MVVM
 - Room
-- Retrofit
-- OkHttp
-- Spring Boot
-- Java 21
-- Maven
-- H2
-- Gradle
-- JUnit, Kotest y MockK
-- JaCoCo
+- Retrofit y OkHttp
+- Corrutinas y StateFlow
+- Spring Boot y Java 21
+- Maven y Gradle
+- H2 Database
+- JUnit, MockK, Kotest y JaCoCo
 
-## Estructura del proyecto
+## Arquitectura
+
+    Aplicación Android
+        |
+        |-- Room: almacenamiento local
+        |
+        |-- Retrofit / OkHttp
+              |
+              |-- Catalogo: puerto 8081
+              |      Base de datos H2
+              |
+              |-- Atenciones: puerto 8082
+              |      Base de datos H2
+              |
+              |-- Nager.Date: API externa de feriados
+
+La aplicación separa la interfaz, la lógica de presentación,
+las validaciones y el acceso a datos.
+
+## Estructura
 
     android/
-      app/
-        src/
-          main/
-          test/
-          androidTest/
+        app/
+            src/main/
+                data/
+                navigation/
+                repository/
+                ui/
+                validation/
+                viewmodel/
+            src/test/
+            src/androidTest/
     services/
-      catalogo/
-      atenciones/
-    README.md
+        catalogo/
+        atenciones/
+    entrega/
     pom.xml
+    README.md
 
-## Arquitectura Android
+## Roles de usuario
 
-- data/local: persistencia local mediante Room.
-- data/model: modelos de datos.
-- data/remote: APIs y configuracion HTTP.
-- navigation: navegacion y acceso a la aplicacion.
-- repository: acceso a datos locales y remotos.
-- ui: pantallas, componentes y temas.
-- validation: validaciones de negocio.
-- viewmodel: estado y operaciones de las pantallas.
+| Rol | Responsabilidades |
+| --- | --- |
+| Cliente | Gestionar equipos propios, solicitar atención, aprobar o rechazar cotizaciones y consultar historial. |
+| Recepcionista | Registrar equipos y solicitudes para clientes y gestionar la recepción. |
+| Técnico | Diagnosticar, cotizar, reparar, adjuntar evidencias y finalizar atenciones. |
+| Administrador | Gestionar equipos y supervisar atenciones respetando las restricciones de trazabilidad. |
 
-## Funcionalidades existentes
+## Funcionalidades
 
-- Inicio y cierre de sesion.
-- Acceso segun rol.
-- Gestion de equipos.
-- Gestion de atenciones.
-- Autorizacion de cotizaciones.
-- Adjuntar evidencias fotograficas.
-- Perfil de contacto local.
-- Preferencias de visualizacion.
-- Agenda de mantenciones.
-- Consulta de feriados mediante Nager.Date.
-- Consulta de datos almacenados localmente.
+- Inicio y cierre de sesión.
+- Registro de clientes.
+- Recuperación de contraseña mediante código.
+- Modificación de perfil.
+- Cuatro roles con privilegios diferenciados.
+- CRUD de equipos y atenciones según permisos.
+- Aislamiento de información por propietario.
+- Diagnóstico técnico y cotizaciones.
+- Aprobación y rechazo de presupuestos.
+- Actualización de cotizaciones rechazadas.
+- Formularios diferenciados por rol y etapa.
+- Búsqueda, filtros y ordenamiento de atenciones.
+- Indicadores de inicio con navegación.
+- Evidencias fotográficas mediante cámara y galería.
+- Historial y trazabilidad de las reparaciones.
+- Agenda y consulta de feriados de Chile.
+- Persistencia local y remota.
+- Validaciones, manejo de errores y animaciones.
+
+## Flujo de negocio
+
+    Recibida
+        |
+    Diagnóstico técnico
+        |
+    Cotizada
+        |
+        |-- Rechazada: permite generar nueva cotización
+        |
+        |-- Aprobada
+                |
+            En reparación
+                |
+            Finalizada
+
+No se permite iniciar una reparación sin autorización.
+Las atenciones con intervención técnica no pueden eliminarse,
+para conservar la trazabilidad.
+
+## Programación orientada a objetos
+
+La clase abstracta RolUsuario permite representar privilegios
+mediante las subclases Administrador, Recepcionista, Técnico
+y Cliente.
+
+Se aplican abstracción, herencia, encapsulamiento,
+polimorfismo, sobreescritura y sobrecarga de métodos.
 
 ## Microservicios
 
 | Servicio | Puerto | Responsabilidad |
-|---|---|---|
-| Catalogo | 8081 | Equipos y autenticacion |
-| Atenciones | 8082 | Solicitudes y evidencias |
+| --- | --- | --- |
+| Catalogo | 8081 | Usuarios, autenticación, perfiles y equipos |
+| Atenciones | 8082 | Solicitudes, cotizaciones, reparaciones y evidencias |
 
-## Principales endpoints
+Cada servicio utiliza su propia base de datos H2 persistente.
+
+## Endpoints propios
 
 ### Catalogo
 
-- GET /api/salud
-- POST /api/sesion
-- GET /api/equipos
-- POST /api/equipos
-- GET /api/equipos/{id}
-- PUT /api/equipos/{id}
-- DELETE /api/equipos/{id}
+| Método | Endpoint |
+| --- | --- |
+| GET | /api/salud |
+| POST | /api/sesion |
+| GET | /api/sesion |
+| DELETE | /api/sesion |
+| POST | /api/usuarios/registro |
+| GET | /api/usuarios/perfil |
+| PUT | /api/usuarios/perfil |
+| POST | /api/usuarios/codigo-recuperacion |
+| POST | /api/usuarios/recuperar |
+| GET | /api/equipos |
+| GET | /api/equipos/{id} |
+| POST | /api/equipos |
+| PUT | /api/equipos/{id} |
+| DELETE | /api/equipos/{id} |
 
 ### Atenciones
 
-- GET /api/salud
-- GET /api/atenciones
-- POST /api/atenciones
-- GET /api/atenciones/{id}
-- PUT /api/atenciones/{id}
-- DELETE /api/atenciones/{id}
-- PATCH /api/atenciones/{id}/autorizacion
-- POST /api/evidencias
-- GET /api/evidencias/{nombre}
+| Método | Endpoint |
+| --- | --- |
+| GET | /api/salud |
+| GET | /api/atenciones |
+| GET | /api/atenciones/{id} |
+| POST | /api/atenciones |
+| PUT | /api/atenciones/{id} |
+| DELETE | /api/atenciones/{id} |
+| PATCH | /api/atenciones/{id}/autorizacion |
+| POST | /api/evidencias |
+| GET | /api/evidencias/{nombre} |
 
-## Ejecucion local
+## API externa
+
+Nager.Date permite consultar los feriados oficiales de Chile
+mediante Retrofit e integrarlos en la agenda.
+
+    GET https://date.nager.at/api/v3/PublicHolidays/{year}/CL
+
+## Recursos nativos
+
+- Cámara: ActivityResultContracts.TakePicture.
+- Galería: ActivityResultContracts.GetContent.
+
+Se utiliza FileProvider y gestión de permisos de cámara.
+
+## Persistencia y seguridad
+
+Room proporciona almacenamiento local en Android.
+
+Los microservicios utilizan bases de datos H2 independientes
+con persistencia en archivos.
+
+Las contraseñas se almacenan mediante hash.
+La autenticación utiliza tokens Bearer y los permisos
+se verifican en los microservicios.
+
+La recuperación utiliza códigos académicos de un solo uso.
+No se publican credenciales privadas ni bases de datos.
+
+## Ejecución local
 
 Requisitos:
 
-- Android Studio y Android SDK.
+- Android Studio y Android SDK 35.
 - Emulador Android.
-- Java 21 para los microservicios.
+- Java 21.
 - Maven.
 
-Iniciar cada microservicio en una terminal diferente.
+### Microservicio Catalogo
 
-Catalogo:
+En una terminal PowerShell, desde la raíz del repositorio:
 
     cd services/catalogo
+
+Para crear las cuatro cuentas iniciales en una instalación nueva,
+configurar contraseñas de demostración de al menos ocho caracteres:
+
+    $env:MCCARE_CLAVE_ADMIN = Read-Host "Clave admin"
+    $env:MCCARE_CLAVE_RECEPCIONISTA = Read-Host "Clave recepcionista"
+    $env:MCCARE_CLAVE_TECNICO = Read-Host "Clave tecnico"
+    $env:MCCARE_CLAVE_CLIENTE = Read-Host "Clave cliente"
+
     mvn spring-boot:run
 
-Atenciones:
+Usuarios iniciales: admin, recepcionista, tecnico y cliente.
+
+### Microservicio Atenciones
+
+En una segunda terminal, desde la raíz del repositorio:
 
     cd services/atenciones
     mvn spring-boot:run
 
-Conectar el emulador:
+### Aplicación Android
 
-    adb reverse tcp:8081 tcp:8081
-    adb reverse tcp:8082 tcp:8082
+Abrir la carpeta android con Android Studio.
+Iniciar el emulador y presionar Run.
 
-Abrir la carpeta android desde Android Studio
-y ejecutar el modulo app.
+Las direcciones predeterminadas son:
 
-## Pruebas
+- http://10.0.2.2:8081/
+- http://10.0.2.2:8082/
+
+No se requiere adb reverse con esta configuración del emulador.
+
+Para utilizar un dispositivo físico deben configurarse
+las direcciones de los servicios accesibles desde ese dispositivo.
+
+## Pruebas automatizadas
 
 Desde la carpeta android:
 
-    .\gradlew.bat :app:assembleDebug
     .\gradlew.bat :app:testDebugUnitTest
-    .\gradlew.bat :app:compileDebugAndroidTestKotlin
-
-Para generar el informe de cobertura:
-
     .\gradlew.bat :app:jacocoTestReport
+    .\gradlew.bat :app:jacocoTestCoverageVerification
 
-## Estado actual
+Desde la raíz del repositorio:
 
-Base del EFT reestructurada a partir de EVA4.
+    mvn test
 
-- Modulo Android unificado.
-- Organizacion mediante MVVM.
-- Separacion de ViewModel por funcionalidad.
-- Persistencia Room organizada.
-- Microservicios independientes.
-- Compilacion y pruebas unitarias exitosas.
-- Pruebas instrumentadas compiladas.
-- Inicio de sesion y consulta de equipos comprobados
-  de manera basica en el emulador.
+Último recuento registrado: 204 pruebas automatizadas,
+incluyendo 57 pruebas de integración de backend.
 
-Pendiente:
+Cobertura registrada de la lógica Android: 84,58 %.
+Mínimo exigido: 80 %.
 
-- Comprobacion funcional completa.
-- Incorporacion de requisitos pendientes del EFT.
-- Gestion de equipos propios por cliente.
-- Verificacion de aislamiento de datos por usuario.
-- Cobertura minima exigida del 80%.
-- Generacion del APK firmado para la entrega final.
+Las últimas compilaciones y verificaciones automatizadas
+finalizaron correctamente.
 
-Proyecto academico - Duoc UC.
+## APK firmado
+
+Archivo disponible en:
+
+[Descargar APK firmado](entrega/MCmovilCare-EFT-v5.0.apk)
+
+Para generar nuevamente el ejecutable:
+
+    cd android
+    .\gradlew.bat :app:assembleRelease
+
+Configuración de firma:
+
+- android/app/build.gradle.kts
+- android/keystore.properties.example
+- firma-demo/mccare-eft-final.jks
+
+El JKS privado y keystore.properties se mantienen fuera
+del repositorio público y deben conservarse de forma segura.
+
+El APK está configurado para conectarse a los microservicios
+locales mediante el emulador.
+
+## Control de versiones
+
+El historial de cambios y avances está disponible en
+la sección Commits del repositorio GitHub.
+
+## Alcance
+
+Proyecto académico desarrollado para Duoc UC.
+Una futura versión comercial deberá incorporar infraestructura
+productiva, HTTPS y recuperación segura mediante correo electrónico.
